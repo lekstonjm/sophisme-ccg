@@ -1,0 +1,417 @@
+// Sélection du débat + écran de combat façon « prétoire ».
+import { CARD, DECK_SIZE, isOffensive } from './data/cards.js';
+import { OPPONENTS, OPP } from './data/opponents.js';
+import { TOPICS, HIT_REACTIONS, fillQuote, pick } from './data/topics.js';
+import { Engine, makeSide, MAX_RENO } from './engine.js';
+import { aiTurn } from './ai.js';
+import { state, save, owned, addCard } from './state.js';
+import { app, topbar, modal, toast, sleep, addCoins } from './ui.js';
+import { cardHTML, esc } from './cardview.js';
+import { portrait } from './portraits.js';
+import { sfx } from './audio.js';
+
+const unlocked = i => i === 0 || !!state.beaten[OPPONENTS[i - 1].id];
+
+// ---------------------------------------------------------------- Sélection
+export function renderDebateSelect() {
+  app().innerHTML = `${topbar('Choisir un débat')}
+  <main class="select">
+    <p class="lead">Choisissez votre contradicteur. Personne ne changera d'avis, mais quelqu'un finira par renoncer.</p>
+    <div class="opps">
+      ${OPPONENTS.map((o, i) => {
+        const ok = unlocked(i);
+        const wins = state.beaten[o.id] || 0;
+        return `<button class="opp ${ok ? '' : 'locked'}" data-o="${o.id}" ${ok ? '' : 'disabled'}>
+          <div class="opp-portrait">${ok ? portrait(o.portrait, 'smug') : '<span>🔒</span>'}</div>
+          <div class="opp-info"><b>${ok ? o.name : '???'}</b><small>${ok ? o.title : `Battez ${OPPONENTS[i - 1].name} pour débloquer`}</small>
+          ${ok ? `<span class="opp-meta">Niveau ${i + 1} · gain ${o.reward} 🪙 ${wins ? `· ${wins} victoire(s)` : ''}${o.unlockCard && !wins ? ` · 🎁 carte « ${CARD[o.unlockCard].name} »` : ''}</span>` : ''}</div>
+        </button>`;
+      }).join('')}
+    </div>
+  </main>`;
+  app().querySelectorAll('.opp:not(.locked)').forEach(b => b.onclick = () => chooseTopic(b.dataset.o));
+}
+
+async function chooseTopic(oppId) {
+  if (state.deck.length !== DECK_SIZE) {
+    const go = await modal(`<p>Votre deck contient <b>${state.deck.length}/${DECK_SIZE}</b> cartes. On ne part pas débattre sans un minimum de mauvaise foi.</p>`,
+      [{ label: 'Annuler', value: false }, { label: 'Construire mon deck', cls: 'primary', value: true }]);
+    if (go) location.hash = '#collection';
+    return;
+  }
+  const p = modal(`<h2>Sujet du débat</h2><div class="topics">
+      <button class="topic rnd" data-t="random">🎲 Au hasard <small>(comme les opinions de Tonton Gérard)</small></button>
+      ${TOPICS.map(t => `<button class="topic" data-t="${t.id}">${esc(t.question)}</button>`).join('')}</div>`, [], { cls: 'wide' });
+  const wrap = document.querySelector('.modal-wrap:last-child');
+  wrap.querySelectorAll('.topic').forEach(b => b.onclick = () => { sfx.click(); wrap._close(b.dataset.t); });
+  const v = await p;
+  if (!v) return;
+  const topic = v === 'random' ? pick(TOPICS) : TOPICS.find(x => x.id === v);
+  const pour = Math.random() < 0.5;
+  await modal(`<h2>Tirage au sort de vos convictions…</h2>
+    <p class="q">${esc(topic.question)}</p>
+    <div class="stance-roll">Vous défendrez :<b>« ${esc(pour ? topic.pour : topic.contre)} »</b></div>
+    <p class="small">Vos convictions personnelles n'ont strictement aucune importance. Comme dans la vraie vie.</p>`,
+  [{ label: 'Entrer dans l\'arène', cls: 'primary', value: true }], { closable: false });
+  startBattle(oppId, topic, pour);
+}
+
+// ---------------------------------------------------------------- Combat
+let B = null; // état d'affichage du combat courant
+
+export function startBattle(oppId, topic, pour) {
+  const opp = OPP[oppId];
+  const P = makeSide({ id: 'p', name: state.name, deckIds: state.deck, pour });
+  const O = makeSide({ id: 'o', name: opp.name, deckIds: opp.deck, pour: !pour, ai: true });
+  O.shield = opp.shield || 0;
+  B = { opp, topic, P, O, busy: true, selected: null, log: [], ended: false };
+  const e = new Engine(P, O, hooks());
+  B.e = e;
+  location.hash = '#battle';
+  renderBattleShell();
+  intro();
+}
+
+export function battleActive() { return !!B && !B.ended; }
+export async function confirmQuit() {
+  if (await modal('<p>Abandonner le débat ? Vous concéderez sans être convaincu, ce qui est la tradition.</p>', [{ label: 'Continuer', value: false }, { label: 'Abandonner', cls: 'danger', value: true }])) {
+    if (!B || B.ended) return;
+    B.e.over = { loser: B.P, winner: B.O };
+    finish();
+  }
+}
+
+function renderBattleShell() {
+  const { opp, topic } = B;
+  app().innerHTML = `<div class="battle">
+    <div class="hud hud-o" id="hud-o"></div>
+    <div class="stage" id="stage">
+      <div class="topic-banner">⚖️ ${esc(topic.question)}</div>
+      <div class="stage-bg" id="stage-bg"></div>
+      <div class="actor" id="actor"></div>
+      <div class="desk"></div>
+      <div class="played" id="played"></div>
+      <div class="shout" id="shout"></div>
+      <div class="floaters" id="floaters"></div>
+      <div class="ticker" id="ticker"></div>
+      <div class="textbox hidden" id="textbox"><div class="nameplate" id="nameplate"></div><div class="tb-text" id="tbtext"></div><div class="tb-next">▼</div></div>
+      <div class="stage-tools">
+        <button class="btn-icon" id="b-log" title="Journal">📜</button>
+        <button class="btn-icon" id="b-fast" title="Accélérer">${state.fast ? '⏩' : '▶️'}</button>
+        <button class="btn-icon" id="b-quit" title="Abandonner">🏳️</button>
+      </div>
+    </div>
+    <div class="hud hud-p" id="hud-p"></div>
+    <div class="hand-wrap">
+      <div class="hand" id="hand"></div>
+      <button class="btn end-turn" id="end-turn" disabled>Fin du tour</button>
+    </div>
+  </div>`;
+  document.getElementById('end-turn').onclick = onEndTurn;
+  document.getElementById('b-log').onclick = () => modal(`<h2>Journal du débat</h2><ol class="log">${B.log.map(l => `<li>${l}</li>`).join('')}</ol>`, [{ label: 'Fermer', value: null }], { cls: 'wide' });
+  document.getElementById('b-fast').onclick = ev => { state.fast = !state.fast; save(); ev.currentTarget.textContent = state.fast ? '⏩' : '▶️'; };
+  document.getElementById('b-quit').onclick = confirmQuit;
+  document.getElementById('stage').addEventListener('click', () => advance && advance());
+  renderHud();
+  renderHand();
+}
+
+// ----- Dialogue (machine à écrire) -----
+let advance = null;
+function setActor(who, expr = 'normal') {
+  const actor = document.getElementById('actor');
+  const bg = document.getElementById('stage-bg');
+  if (!actor) return;
+  const side = who === 'mod' ? 'mod' : who.id;
+  const html = who === 'mod'
+    ? '<div class="moderator">🔨<small>Le Modérateur</small></div>'
+    : portrait(who.id === 'p' ? 'player' : B.opp.portrait, expr);
+  if (actor.dataset.side !== side) {
+    actor.className = `actor enter-${side === 'p' ? 'left' : 'right'}`;
+    void actor.offsetWidth;
+  }
+  actor.dataset.side = side;
+  actor.innerHTML = html;
+  bg.className = `stage-bg side-${side}`;
+}
+
+async function say(who, text, { expr = 'normal', voice } = {}) {
+  if (!document.getElementById('textbox')) return;
+  setActor(who, expr);
+  const tb = document.getElementById('textbox');
+  tb.classList.remove('hidden');
+  tb.classList.toggle('mod', who === 'mod');
+  document.getElementById('nameplate').textContent = who === 'mod' ? 'Le Modérateur' : who.name;
+  const out = document.getElementById('tbtext');
+  out.textContent = '';
+  const pitch = voice || (who === 'mod' ? 160 : who.id === 'p' ? 240 : B.opp.voice);
+  let skip = false;
+  advance = () => { skip = true; };
+  const step = state.fast ? 8 : 22;
+  for (let i = 0; i < text.length && !skip; i++) {
+    out.textContent = text.slice(0, i + 1);
+    if (i % 3 === 0 && /\S/.test(text[i])) sfx.blip(pitch);
+    await new Promise(r => setTimeout(r, '.!?,…'.includes(text[i]) ? step * 5 : step));
+  }
+  out.textContent = text;
+  tb.classList.add('done');
+  await new Promise(r => {
+    const t = setTimeout(r, Math.min(3200, 900 + text.length * 18) / (state.fast ? 2.5 : 1));
+    advance = () => { clearTimeout(t); r(); };
+  });
+  tb.classList.remove('done');
+  advance = null;
+}
+
+async function shout(text) {
+  const el = document.getElementById('shout');
+  if (!el) return;
+  el.innerHTML = `<div class="bubble"><span>${text}</span></div>`;
+  el.className = 'shout show';
+  document.getElementById('stage').classList.add('shake');
+  sfx.shout();
+  await sleep(750);
+  el.className = 'shout';
+  document.getElementById('stage')?.classList.remove('shake');
+}
+
+function float(sideId, text, cls) {
+  const hud = document.getElementById(`hud-${sideId}`);
+  if (!hud) return;
+  const f = document.createElement('div');
+  f.className = `float ${cls}`;
+  f.textContent = text;
+  hud.appendChild(f);
+  setTimeout(() => f.remove(), 1400);
+}
+
+function ticker(msg) {
+  B.log.push(msg);
+  const t = document.getElementById('ticker');
+  if (!t) return;
+  const d = document.createElement('div');
+  d.innerHTML = msg;
+  t.appendChild(d);
+  setTimeout(() => d.remove(), 3200);
+}
+
+// ----- Hooks moteur -----
+function hooks() {
+  return {
+    update: () => { renderHud(); renderHand(); },
+    turn: async s => {
+      ticker(s.id === 'p' ? '<b>— Votre tour —</b>' : `<b>— Tour de ${esc(s.name)} —</b>`);
+      const el = document.createElement('div');
+      el.className = 'turn-flash';
+      el.textContent = s.id === 'p' ? 'À VOUS !' : `${s.name.toUpperCase()} PREND LA PAROLE`;
+      document.getElementById('stage')?.appendChild(el);
+      setTimeout(() => el.remove(), 1300);
+      await sleep(500);
+    },
+    play: async (s, inst) => {
+      const c = CARD[inst.id];
+      B.log.push(`${esc(s.name)} joue <b>${esc(c.name)}</b>.`);
+      const played = document.getElementById('played');
+      if (played) { played.innerHTML = cardHTML(inst.id); played.className = 'played show'; }
+      setActor(s, 'smug');
+      await shout(c.rarity === 'L' ? 'PRENDS ÇA !' : isOffensive(c) ? 'OBJECTION !' : 'UN INSTANT !');
+      await say(s, fillQuote(c.quote, B.topic, s.pour), { expr: 'smug' });
+      if (played) played.className = 'played';
+    },
+    hit: async (tgt, rest, absorbed) => {
+      renderHud();
+      if (absorbed) { float(tgt.id, `🛡️ −${absorbed}`, 'block'); sfx.block(); }
+      if (rest > 0) {
+        float(tgt.id, `+${rest} 😩`, 'dmg');
+        setActor(tgt, 'hurt');
+        const st = document.getElementById('stage');
+        st?.classList.remove('flash'); void st?.offsetWidth; st?.classList.add('flash', 'shake');
+        sfx.hit();
+        await sleep(550);
+        st?.classList.remove('shake');
+        B.log.push(`${esc(tgt.name)} : +${rest} Renoncement (${tgt.reno}/${MAX_RENO}).`);
+        if (rest >= 4 && tgt.reno < MAX_RENO && Math.random() < 0.6) await say(tgt, pick(HIT_REACTIONS), { expr: 'hurt' });
+      } else if (absorbed) await sleep(350);
+    },
+    heal: async (s, n) => { if (n) { float(s.id, `−${n} 😌`, 'heal'); sfx.heal(); ticker(`${esc(s.name)} se rassure (−${n} Renoncement).`); await sleep(400); } },
+    shield: async (s, n) => { float(s.id, `+${n} 🛡️`, 'block'); sfx.block(); ticker(`${esc(s.name)} gagne ${n} Aplomb.`); await sleep(300); },
+    draw: async (s, inst, tutored) => {
+      if (s.id === 'p') { sfx.draw(); if (tutored) ticker(`Vous allez chercher <b>${esc(CARD[inst.id].name)}</b>.`); }
+      else if (tutored) ticker(`${esc(s.name)} va chercher <b>${esc(CARD[inst.id].name)}</b>.`);
+      renderHud(); renderHand();
+      await sleep(120);
+    },
+    discard: async (s, inst) => {
+      ticker(`${esc(s.name)} perd le fil et oublie <b>${esc(CARD[inst.id].name)}</b>.`);
+      float(s.id, `🗑️ ${CARD[inst.id].name}`, 'discard');
+      renderHand(); renderHud();
+      await sleep(500);
+    },
+    burn: async (s, inst) => { float(s.id, `🔥 ${CARD[inst.id].name}`, 'discard'); },
+    log: async msg => { ticker(esc(msg)); await sleep(350); },
+    posture: async (s, p) => { ticker(`Posture « ${esc(p.name)} » de ${esc(s.name)} : +${p.n}.`); await sleep(250); },
+    chooseTutor: async (s, opts) => {
+      const uniq = [...new Map(opts.map(o => [o.id, o])).values()];
+      const html = `<h2>Bibliothèque</h2><p>Choisissez l'argument à aller chercher :</p><div class="tutor-grid">${uniq.map(o => cardHTML(o.id, { uid: o.uid })).join('')}</div>`;
+      const p = modal(html, [], { cls: 'wide', closable: false });
+      const wrap = document.querySelector('.modal-wrap:last-child');
+      wrap.querySelectorAll('.card').forEach(el => el.onclick = () => wrap._close(+el.dataset.uid));
+      const uid = await p;
+      return opts.find(o => o.uid === uid);
+    },
+    end: () => {},
+  };
+}
+
+// ----- Rendu HUD / main -----
+function hudHTML(s) {
+  const isP = s.id === 'p';
+  const pct = (s.reno / MAX_RENO) * 100;
+  const stance = s.pour ? B.topic.pour : B.topic.contre;
+  const badges = [
+    s.tax ? `<span class="badge bad" title="Vos cartes coûtent plus cher ce tour">💸 +${s.tax}</span>` : '',
+    s.pendingTax ? `<span class="badge bad" title="Coût +${s.pendingTax} au prochain tour">💸 +${s.pendingTax}⏳</span>` : '',
+    s.buff ? `<span class="badge good" title="Prochain sophisme renforcé">💪 +${s.buff}</span>` : '',
+    s.silenced ? `<span class="badge bad" title="Ne piochera pas au prochain tour">🤐</span>` : '',
+    ...s.postures.map(p => `<span class="badge good" title="${esc(p.name)} : ${p.n} par tour, ${p.turns} tour(s)">${CARD[p.id].art} ${p.n}×${p.turns}</span>`),
+  ].join('');
+  const pips = Array.from({ length: Math.max(s.maxMana, s.mana) }, (_, i) => `<i class="${i < s.mana ? 'on' : ''}"></i>`).join('');
+  return `<div class="hud-portrait">${portrait(isP ? 'player' : B.opp.portrait, s.reno >= 15 ? 'hurt' : 'normal')}</div>
+    <div class="hud-info">
+      <div class="hud-name"><b>${esc(s.name)}</b><small>« ${esc(stance)} »</small></div>
+      <div class="gauge ${pct >= 75 ? 'danger' : ''}" title="Renoncement : à ${MAX_RENO}, on concède le débat"><i style="width:${pct}%"></i><span>Renoncement ${s.reno}/${MAX_RENO}</span></div>
+      <div class="hud-stats">
+        <span class="mf" title="Mauvaise foi (mana)">🎭 ${s.mana}/${s.maxMana} <span class="pips">${pips}</span></span>
+        <span title="Aplomb : absorbe le Renoncement">🛡️ ${s.shield}</span>
+        <span title="Cartes en main">🃏 ${s.hand.length}</span>
+        <span title="Bibliothèque">📚 ${s.deck.length}</span>
+        ${badges}
+      </div>
+    </div>`;
+}
+
+function renderHud() {
+  if (!B) return;
+  const ho = document.getElementById('hud-o'), hp = document.getElementById('hud-p');
+  if (ho) ho.innerHTML = hudHTML(B.O);
+  if (hp) hp.innerHTML = hudHTML(B.P);
+  const et = document.getElementById('end-turn');
+  if (et) {
+    const myTurn = B.e.current === B.P && !B.busy && !B.e.over;
+    et.disabled = !myTurn;
+    et.classList.toggle('pulse', myTurn && !B.P.hand.some(c => B.e.canPlay(B.P, c)));
+  }
+}
+
+function renderHand() {
+  const h = document.getElementById('hand');
+  if (!h || !B) return;
+  const { e, P } = B;
+  const myTurn = e.current === P && !B.busy && !e.over;
+  h.innerHTML = P.hand.map(inst => {
+    const can = myTurn && e.canPlay(P, inst);
+    return cardHTML(inst.id, { cost: e.cost(P, inst), uid: inst.uid, extraClass: `${can ? 'playable' : 'unplayable'} ${B.selected === inst.uid ? 'selected' : ''}` });
+  }).join('') || (e.turn ? '<p class="empty-hand">Plus aucun argument en main. Improvisez (ou passez).</p>' : '');
+  h.querySelectorAll('.card').forEach(el => el.onclick = () => onCardClick(+el.dataset.uid));
+}
+
+async function onCardClick(uid) {
+  const { e, P } = B;
+  const inst = P.hand.find(c => c.uid === uid);
+  if (!inst) return;
+  if (B.selected !== uid) { B.selected = uid; sfx.click(); renderHand(); return; }
+  if (B.busy || e.current !== P) return toast("Ce n'est pas votre tour de parole. (Pour une fois, écoutez.)");
+  if (!e.canPlay(P, inst)) return toast(`Pas assez de Mauvaise foi (${e.cost(P, inst)} requise).`);
+  B.selected = null;
+  B.busy = true;
+  renderHand();
+  await e.play(P, inst);
+  if (e.over) return finish();
+  B.busy = false;
+  renderHud(); renderHand();
+}
+
+async function onEndTurn() {
+  const { e, P, O, opp } = B;
+  if (B.busy || e.current !== P) return;
+  B.busy = true; B.selected = null;
+  await e.endTurn(P);
+  renderHand();
+  // Tour de l'IA
+  await e.beginTurn(O);
+  if (e.over) return finish();
+  await aiTurn(e, O, opp.noise, () => sleep(450));
+  if (e.over) return finish();
+  if (O.playedThisTurn === 0) await say(O, pick(["Je… réfléchis. Ne me pressez pas.", "Je passe. Mais c'est stratégique.", "Hmm. Silence éloquent, n'est-ce pas ?"]));
+  await e.endTurn(O);
+  await startPlayerTurn();
+}
+
+async function startPlayerTurn() {
+  const { e, P } = B;
+  await e.beginTurn(P);
+  if (e.over) return finish();
+  B.busy = false;
+  renderHud(); renderHand();
+}
+
+async function intro() {
+  const { e, P, O, opp, topic } = B;
+  await say('mod', `Bienvenue dans « Le Débat de la Mauvaise Foi ». Sujet du jour : ${topic.question}`);
+  await say(O, opp.intro);
+  await say(O, `Je soutiens que ${O.pour ? topic.pour : topic.contre}. C'est une évidence.`, { expr: 'smug' });
+  await say(P, `Et moi, je soutiens que ${P.pour ? topic.pour : topic.contre}. Je n'en démordrai pas.`);
+  const first = Math.random() < 0.5 ? P : O;
+  await say('mod', `Je rappelle que le but est d'échanger sereinement. (Rires dans la salle.) ${first === P ? 'Vous' : opp.name} ouvre${first === P ? 'z' : ''} le débat.`);
+  await e.setup(first);
+  if (first === P) await startPlayerTurn();
+  else {
+    // L'adversaire commence
+    B.busy = true;
+    await e.beginTurn(O);
+    await aiTurn(e, O, opp.noise, () => sleep(450));
+    if (e.over) return finish();
+    await e.endTurn(O);
+    await startPlayerTurn();
+  }
+}
+
+async function finish() {
+  if (!B || B.ended) return;
+  B.ended = true;
+  B.busy = true;
+  renderHud(); renderHand();
+  const { e, P, O, opp, topic } = B;
+  const won = e.over.winner === P;
+  state.stats.debates++;
+  let reward, bonusCard = null;
+  if (won) {
+    state.stats.wins++;
+    const first = !state.beaten[opp.id];
+    state.beaten[opp.id] = (state.beaten[opp.id] || 0) + 1;
+    reward = opp.reward;
+    if (first && opp.unlockCard) { bonusCard = opp.unlockCard; addCard(bonusCard); }
+    await say(O, `…Bon. Je concède. Mais je pense toujours que ${O.pour ? topic.pour : topic.contre}.`, { expr: 'hurt' });
+    await say(O, opp.lose, { expr: 'hurt' });
+    sfx.win();
+  } else {
+    reward = 20;
+    await say(P, `…Très bien, je concède. Mais pour la postérité : ${P.pour ? topic.pour : topic.contre}.`, { expr: 'hurt' });
+    await say(O, opp.win, { expr: 'smug' });
+    sfx.lose();
+  }
+  addCoins(reward);
+  save();
+  const v = await modal(`<div class="result ${won ? 'won' : 'lost'}">
+      <div class="result-title">${won ? 'DÉBAT REMPORTÉ' : 'DÉBAT CONCÉDÉ'}</div>
+      <p>${won ? `${esc(opp.name)} renonce. Il n'a absolument pas changé d'avis, mais il renonce.` : `Vous renoncez. Vos convictions sont intactes, votre dignité un peu moins.`}</p>
+      <p class="reward">+${reward} 🪙 ${won ? '' : '<small>(prime de participation à la dégradation du débat public)</small>'}</p>
+      ${bonusCard ? `<p>🎁 Carte débloquée :</p><div class="bonus-card">${cardHTML(bonusCard, { isNew: owned(bonusCard) === 1 })}</div>` : ''}
+      <p class="small">Personne n'a été convaincu au cours de ce débat. Comme d'habitude.</p>
+    </div>`,
+  [{ label: 'Menu', value: 'home' }, { label: 'Autre débat', value: 'select' }, { label: 'Revanche', cls: 'primary', value: 'again' }], { closable: false });
+  const again = v === 'again';
+  B.ended = true;
+  if (again) startBattle(opp.id, topic, Math.random() < 0.5);
+  else location.hash = v === 'select' ? '#debate' : '#home';
+}

@@ -1,0 +1,54 @@
+// IA gloutonne : joue la carte la plus « rentable » tant qu'elle a de la Mauvaise foi.
+import { CARD } from './data/cards.js';
+import { MAX_RENO, HAND_MAX } from './engine.js';
+
+function estimate(e, s, card, depth = 0) {
+  const f = e.foe(s);
+  let v = 0, dmg = 0;
+  for (const o of card.ops) {
+    switch (o.op) {
+      case 'dmg': dmg += o.n; break;
+      case 'hits': dmg += o.n * o.times; break;
+      case 'handDmg': dmg += Math.min(o.max, f.hand.length); break;
+      case 'mirror': dmg += Math.max(o.min || 0, f.lastDmg); break;
+      case 'self': v -= s.reno + o.n >= MAX_RENO ? 999 : o.n * 1.2; break;
+      case 'heal': v += Math.min(o.n, s.reno) * (s.reno > 12 ? 1.4 : 0.7); break;
+      case 'shield': v += o.n * (s.reno > 10 ? 1 : 0.7); break;
+      case 'draw': v += s.deck.length ? o.n * (s.hand.length < HAND_MAX - 2 ? 1.4 : 0.2) : -2; break;
+      case 'tutor': v += s.deck.length ? 2.2 : 0; break;
+      case 'discard': v += Math.min(o.n, f.hand.length) * 1.5; break;
+      case 'buff': v += o.n * 0.8; break;
+      case 'tax': v += o.n * 1.4; break;
+      case 'mana': v += s.hand.length > 1 ? o.n * 0.9 : 0; break;
+      case 'dot': v += o.n * o.turns * 0.85; break;
+      case 'echo': {
+        const pc = s.prevCardId && CARD[s.prevCardId];
+        v += pc && depth === 0 && !pc.ops.some(x => x.op === 'echo') ? estimate(e, s, pc, 1) * 0.9 : -1;
+        break;
+      }
+      case 'silence': v += 1.5; break;
+      case 'cleanse': v += f.shield + f.buff + f.postures.reduce((a, p) => a + p.n * p.turns, 0) * 0.8; break;
+    }
+  }
+  if (dmg > 0) dmg += s.buff;
+  v += dmg;
+  const need = MAX_RENO - f.reno + f.shield;
+  if (dmg >= need) v += 1000; // coup de grâce
+  return v;
+}
+
+export async function aiTurn(e, s, noise = 1, pause = async () => {}) {
+  let guard = 0;
+  while (!e.over && guard++ < 20) {
+    const playable = s.hand.filter(c => e.canPlay(s, c));
+    if (!playable.length) break;
+    let best = null, bestV = -Infinity;
+    for (const inst of playable) {
+      const v = estimate(e, s, CARD[inst.id]) + Math.random() * noise - e.cost(s, inst) * 0.05;
+      if (v > bestV) { bestV = v; best = inst; }
+    }
+    if (bestV <= 0.2) break;
+    await pause();
+    await e.play(s, best);
+  }
+}
