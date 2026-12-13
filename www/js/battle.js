@@ -1,7 +1,9 @@
 // Sélection du débat + écran de combat façon « prétoire ».
-import { CARD, DECK_SIZE, isOffensive } from './data/cards.js';
+import { CARD, DECK_SIZE, FAMILIES, isOffensive } from './data/cards.js';
 import { OPPONENTS, OPP } from './data/opponents.js';
-import { TOPICS, HIT_REACTIONS, fillQuote, pick } from './data/topics.js';
+import { TOPICS, fillQuote, cardLine, pickFresh, pick } from './data/topics.js';
+import { SHOUTS, OUCH, MOD_INTRO, MOD_START, MOD_REMARKS, CONCEDE, PASS, HIT_REACTIONS, STANCE_OPP, STANCE_P } from './data/lines.js';
+import { legendHTML, ICONS } from './help.js';
 import { Engine, makeSide, MAX_RENO } from './engine.js';
 import { aiTurn } from './ai.js';
 import { state, save, owned, addCard } from './state.js';
@@ -67,7 +69,8 @@ export function startBattle(oppId, topic, pour) {
   const P = makeSide({ id: 'p', name: PHILOSOPHERS[avatarId()], deckIds: state.deck, pour });
   const O = makeSide({ id: 'o', name: opp.name, deckIds: opp.deck, pour: !pour, ai: true });
   O.shield = opp.shield || 0;
-  B = { opp, topic, P, O, busy: true, selected: null, log: [], ended: false };
+  B = { opp, topic, P, O, busy: true, selected: null, log: [], ended: false, caps: {} };
+  P.foeId = 'o'; O.foeId = 'p';
   const e = new Engine(P, O, hooks());
   B.e = e;
   location.hash = '#battle';
@@ -103,7 +106,8 @@ function renderBattleShell() {
       <div class="textbox hidden" id="textbox"><div class="nameplate" id="nameplate"></div><div class="tb-text" id="tbtext"></div><div class="tb-next">▼</div></div>
       <div class="stage-tools">
         <button class="btn-icon" id="b-log" title="Journal">📜</button>
-        <button class="btn-icon" id="b-fast" title="Accélérer">${state.fast ? '⏩' : '▶️'}</button>
+        <button class="btn-icon" id="b-fast" title="Rythme de lecture">${READING[readingMode()].icon}</button>
+        <button class="btn-icon" id="b-help" title="Légende des icônes">❔</button>
         <button class="btn-icon" id="b-quit" title="Abandonner">🏳️</button>
       </div>
     </div>
@@ -115,12 +119,32 @@ function renderBattleShell() {
   </div>`;
   document.getElementById('end-turn').onclick = onEndTurn;
   document.getElementById('b-log').onclick = () => modal(`<h2>Journal du débat</h2><ol class="log">${B.log.map(l => `<li>${l}</li>`).join('')}</ol>`, [{ label: 'Fermer', value: null }], { cls: 'wide' });
-  document.getElementById('b-fast').onclick = ev => { state.fast = !state.fast; save(); ev.currentTarget.textContent = state.fast ? '⏩' : '▶️'; };
+  document.getElementById('b-fast').onclick = ev => {
+    ev.stopPropagation();
+    const keys = Object.keys(READING);
+    state.reading = keys[(keys.indexOf(readingMode()) + 1) % keys.length];
+    save();
+    ev.currentTarget.textContent = READING[state.reading].icon;
+    toast(`${READING[state.reading].icon} ${READING[state.reading].label}`);
+  };
+  document.getElementById('b-help').onclick = ev => { ev.stopPropagation(); modal(`<h2>Légende</h2>${legendHTML()}`, [{ label: 'Compris', value: null }], { cls: 'wide' }); };
+  document.getElementById('hud-o').onclick = () => explainSide(B.O);
+  document.getElementById('hud-p').onclick = () => explainSide(B.P);
   document.getElementById('b-quit').onclick = confirmQuit;
   document.getElementById('stage').addEventListener('click', () => advance && advance());
   renderHud();
   renderHand();
 }
+
+// ----- Rythme de lecture -----
+export const READING = {
+  slow: { icon: '🐢', label: 'Lecture posée : on prend le temps de savourer chaque réplique.', type: 30, wait: t => Math.min(12000, 2600 + t.length * 60), pause: 1400 },
+  normal: { icon: '▶️', label: 'Lecture normale.', type: 24, wait: t => Math.min(8000, 1700 + t.length * 42), pause: 1000 },
+  fast: { icon: '⏩', label: 'Lecture rapide : pour les débatteurs pressés.', type: 8, wait: t => Math.min(2200, 500 + t.length * 10), pause: 350 },
+  manual: { icon: '👆', label: 'Lecture manuelle : touchez la scène pour passer à la suite.', type: 24, wait: null, pause: 700 },
+};
+export const readingMode = () => (READING[state.reading] ? state.reading : state.fast ? 'fast' : 'normal');
+const R = () => READING[readingMode()];
 
 // ----- Dialogue (machine à écrire) -----
 let advance = null;
@@ -151,7 +175,7 @@ async function say(who, text, { expr = 'normal', voice } = {}) {
   const pitch = voice || (who === 'mod' ? 170 : who.id === 'p' ? 220 : B.opp.voice);
   let skip = false;
   advance = () => { skip = true; };
-  const step = state.fast ? 8 : 22;
+  const step = R().type;
   for (let i = 0; i < text.length && !skip; i++) {
     out.textContent = text.slice(0, i + 1);
     if (i % 3 === 0 && /\S/.test(text[i])) sfx.blip(pitch);
@@ -159,18 +183,29 @@ async function say(who, text, { expr = 'normal', voice } = {}) {
   }
   out.textContent = text;
   tb.classList.add('done');
+  tb.classList.toggle('manual', !R().wait);
   await new Promise(r => {
-    const t = setTimeout(r, Math.min(3200, 900 + text.length * 18) / (state.fast ? 2.5 : 1));
+    const t = R().wait ? setTimeout(r, R().wait(text)) : null;
     advance = () => { clearTimeout(t); r(); };
   });
-  tb.classList.remove('done');
+  tb.classList.remove('done', 'manual');
   advance = null;
+}
+
+function shoutFor(s, c) {
+  const legend = c.rarity === 'L';
+  const big = c.ops.some(o => (o.op === 'dmg' && o.n >= 4) || o.op === 'hits' || o.op === 'both');
+  // On ne crie pas à chaque carte : première carte du tour, légendaires et gros coups, sinon de temps en temps.
+  if (!legend && !big && s.playedThisTurn > 1 && Math.random() > 0.3) return null;
+  if (SHOUTS.specific[c.id] && Math.random() < 0.6) return pickFresh(`shout:${c.id}`, SHOUTS.specific[c.id]);
+  const kind = legend ? 'legend' : c.ops.some(o => o.op === 'both') ? 'both' : isOffensive(c) ? 'attack' : 'defense';
+  return pickFresh(`shout:${kind}`, SHOUTS[kind]);
 }
 
 async function shout(text) {
   const el = document.getElementById('shout');
-  if (!el) return;
-  el.innerHTML = `<div class="bubble"><span>${text}</span></div>`;
+  if (!el || !text) return;
+  el.innerHTML = `<div class="bubble ${text.length > 16 ? 'long' : ''}"><span>${text}</span></div>`;
   el.className = 'shout show';
   document.getElementById('stage').classList.add('shake', 'speed');
   sfx.shout();
@@ -244,12 +279,13 @@ function hooks() {
       B.log.push(`${esc(s.name)} joue <b>${esc(c.name)}</b>.`);
       const played = document.getElementById('played');
       if (played) { played.innerHTML = cardHTML(inst.id); played.className = 'played show'; }
+      document.getElementById('textbox')?.classList.add('hidden');
       const legend = c.rarity === 'L';
       setActor(s, legend || isOffensive(c) ? 'angry' : 'smug');
       if (legend) await cutin(s, c);
-      await shout(legend ? 'PRENDS ÇA !' : isOffensive(c) ? 'OBJECTION !' : 'UN INSTANT !');
+      await shout(shoutFor(s, c));
       setActor(s, 'smug');
-      await say(s, fillQuote(c.quote, B.topic, s.pour), { expr: 'smug' });
+      await say(s, cardLine(c.id, B.topic, s.pour), { expr: 'smug' });
       if (played) played.className = 'played';
     },
     hit: async (tgt, rest, absorbed) => {
@@ -265,7 +301,17 @@ function hooks() {
         await sleep(550);
         st?.classList.remove('shake');
         B.log.push(`${esc(tgt.name)} : +${rest} Renoncement (${tgt.reno}/${MAX_RENO}).`);
-        if (rest >= 4 && tgt.reno < MAX_RENO && Math.random() < 0.6) await say(tgt, pick(HIT_REACTIONS), { expr: 'hurt' });
+        if (tgt.reno >= MAX_RENO) return;
+        if (rest >= 4 && Math.random() < 0.6) {
+          const pid = tgt.id === 'p' ? avatarId() : B.opp.portrait;
+          const line = OUCH[pid] && Math.random() < 0.6 ? pickFresh(`ouch:${pid}`, OUCH[pid]) : pickFresh('hit', HIT_REACTIONS);
+          await say(tgt, line, { expr: 'hurt' });
+        }
+        // Voltaire commente les caps franchis (10 et 15)
+        for (const cap of [10, 15]) {
+          const k = `${tgt.id}${cap}`;
+          if (tgt.reno >= cap && !B.caps[k]) { B.caps[k] = true; await say('mod', pickFresh('mod', MOD_REMARKS)); break; }
+        }
       } else if (absorbed) await sleep(350);
     },
     heal: async (s, n) => { if (n) { float(s.id, `−${n} 😌`, 'heal'); sfx.heal(); ticker(`${esc(s.name)} se rassure (−${n} Renoncement).`); await sleep(400); } },
@@ -285,9 +331,14 @@ function hooks() {
     burn: async (s, inst) => { float(s.id, `🔥 ${CARD[inst.id].name}`, 'discard'); },
     log: async msg => { ticker(esc(msg)); await sleep(350); },
     posture: async (s, p) => { ticker(`Posture « ${esc(p.name)} » de ${esc(s.name)} : +${p.n}.`); await sleep(250); },
-    chooseTutor: async (s, opts) => {
+    combo: async (s, c) => {
+      ticker(`<b>Enchaînement !</b> ${FAMILIES[c.family].icon} ${FAMILIES[c.family].label} ×2 : +1`);
+      float(s.foeId, `${FAMILIES[c.family].icon} ENCHAÎNEMENT`, 'combo');
+      await sleep(300);
+    },
+    chooseTutor: async (s, opts, title = "Bibliothèque : choisissez l'argument à aller chercher") => {
       const uniq = [...new Map(opts.map(o => [o.id, o])).values()];
-      const html = `<h2>Bibliothèque</h2><p>Choisissez l'argument à aller chercher :</p><div class="tutor-grid">${uniq.map(o => cardHTML(o.id, { uid: o.uid })).join('')}</div>`;
+      const html = `<h2>${esc(title.split(' : ')[0])}</h2><p>${esc(title.split(' : ')[1] || '')}</p><div class="tutor-grid">${uniq.map(o => cardHTML(o.id, { uid: o.uid })).join('')}</div>`;
       const p = modal(html, [], { cls: 'wide', closable: false });
       const wrap = document.querySelector('.modal-wrap:last-child');
       wrap.querySelectorAll('.card').forEach(el => el.onclick = () => wrap._close(+el.dataset.uid));
@@ -296,6 +347,26 @@ function hooks() {
     },
     end: () => {},
   };
+}
+
+// ----- Explication contextuelle d'un HUD -----
+function explainSide(s) {
+  const D = Object.fromEntries(ICONS.map(([i, t, d]) => [t, d]));
+  const rows = [
+    `<dt>😩 Renoncement : ${s.reno}/${MAX_RENO}</dt><dd>Encore ${MAX_RENO - s.reno} et ${esc(s.name)} concède le débat.</dd>`,
+    `<dt>🎭 Mauvaise foi : ${s.mana}/${s.maxMana}</dt><dd>${D['Mauvaise foi']}</dd>`,
+    `<dt>🛡️ Aplomb : ${s.shield}</dt><dd>${s.shield ? `Les ${s.shield} prochains points de Renoncement seront absorbés.` : "Aucune protection pour l'instant."}</dd>`,
+    `<dt>🃏 Main : ${s.hand.length} · 📚 Bibliothèque : ${s.deck.length}</dt><dd>${D['Bibliothèque']}</dd>`,
+  ];
+  if (s.tax) rows.push(`<dt>💸 Coût +${s.tax}</dt><dd>Ses cartes coûtent ${s.tax} de plus ce tour-ci.</dd>`);
+  if (s.pendingTax) rows.push(`<dt>💸 +${s.pendingTax} ⏳</dt><dd>Ses cartes coûteront ${s.pendingTax} de plus au prochain tour.</dd>`);
+  if (s.discount) rows.push(`<dt>🏷️ −${s.discount}</dt><dd>Sa prochaine carte coûte ${s.discount} de moins.</dd>`);
+  if (s.buff) rows.push(`<dt>💪 +${s.buff}</dt><dd>Son prochain sophisme offensif inflige ${s.buff} de plus.</dd>`);
+  if (s.retain) rows.push(`<dt>♻️ ${s.retain}</dt><dd>${s.retain > 1 ? `Ses ${s.retain} prochains sophismes reviendront` : 'Son prochain sophisme reviendra'} en main après usage.</dd>`);
+  if (s.reflect) rows.push(`<dt>🔄 Charge de la preuve</dt><dd>La prochaine attaque reçue sera renvoyée.</dd>`);
+  if (s.silenced) rows.push(`<dt>🤐 Silence</dt><dd>Ne piochera pas au début du prochain tour.</dd>`);
+  for (const p of s.postures) rows.push(`<dt>${CARD[p.id].art} Posture « ${esc(p.name)} »</dt><dd>Inflige ${p.n} au début de chacun de ses tours, encore ${p.turns} fois.</dd>`);
+  modal(`<h2>${esc(s.name)}</h2><dl class="legend">${rows.join('')}</dl><p class="small">Touchez ❔ sur la scène pour la légende complète.</p>`, [{ label: 'OK', value: null }]);
 }
 
 // ----- Rendu HUD / main -----
@@ -308,6 +379,9 @@ function hudHTML(s) {
     s.pendingTax ? `<span class="badge bad" title="Coût +${s.pendingTax} au prochain tour">💸 +${s.pendingTax}⏳</span>` : '',
     s.buff ? `<span class="badge good" title="Prochain sophisme renforcé">💪 +${s.buff}</span>` : '',
     s.silenced ? `<span class="badge bad" title="Ne piochera pas au prochain tour">🤐</span>` : '',
+    s.discount ? `<span class="badge good" title="Prochaine carte moins chère">🏷️ −${s.discount}</span>` : '',
+    s.retain ? `<span class="badge good" title="Prochains sophismes conservés">♻️ ${s.retain}</span>` : '',
+    s.reflect ? `<span class="badge good" title="Prochaine attaque renvoyée">🔄</span>` : '',
     ...s.postures.map(p => `<span class="badge good" title="${esc(p.name)} : ${p.n} par tour, ${p.turns} tour(s)">${CARD[p.id].art} ${p.n}×${p.turns}</span>`),
   ].join('');
   const pips = Array.from({ length: Math.max(s.maxMana, s.mana) }, (_, i) => `<i class="${i < s.mana ? 'on' : ''}"></i>`).join('');
@@ -375,9 +449,9 @@ async function onEndTurn() {
   // Tour de l'IA
   await e.beginTurn(O);
   if (e.over) return finish();
-  await aiTurn(e, O, opp.noise, () => sleep(450));
+  await aiTurn(e, O, opp.noise, () => new Promise(r => setTimeout(r, R().pause)));
   if (e.over) return finish();
-  if (O.playedThisTurn === 0) await say(O, pick(["Je… réfléchis. Ne me pressez pas.", "Je passe. Mais c'est stratégique.", "Hmm. Silence éloquent, n'est-ce pas ?"]));
+  if (O.playedThisTurn === 0) await say(O, pickFresh('pass', PASS));
   await e.endTurn(O);
   await startPlayerTurn();
 }
@@ -392,19 +466,19 @@ async function startPlayerTurn() {
 
 async function intro() {
   const { e, P, O, opp, topic } = B;
-  await say('mod', `Bienvenue dans « Le Débat de la Mauvaise Foi » ! Je suis Voltaire, votre modérateur. Sujet du jour : ${topic.question}`);
+  await say('mod', fillQuote(pickFresh('modintro', MOD_INTRO), topic, true));
   await say(O, opp.intro);
-  await say(O, `Je soutiens que ${O.pour ? topic.pour : topic.contre}. C'est une évidence.`, { expr: 'smug' });
-  await say(P, `Et moi, je soutiens que ${P.pour ? topic.pour : topic.contre}. Je n'en démordrai pas.`);
+  await say(O, fillQuote(pickFresh('stanceO', STANCE_OPP), topic, O.pour), { expr: 'smug' });
+  await say(P, fillQuote(pickFresh('stanceP', STANCE_P), topic, P.pour));
   const first = Math.random() < 0.5 ? P : O;
-  await say('mod', `« Je ne suis pas d'accord avec ce que vous direz, mais je me battrai pour que vous ayez le droit de le dire. » (Je n'ai jamais écrit ça, mais ça fait bien.) ${first === P ? P.name : opp.name} ouvre le débat !`);
+  await say('mod', pickFresh('modstart', MOD_START).replace('{first}', first.name));
   await e.setup(first);
   if (first === P) await startPlayerTurn();
   else {
     // L'adversaire commence
     B.busy = true;
     await e.beginTurn(O);
-    await aiTurn(e, O, opp.noise, () => sleep(450));
+    await aiTurn(e, O, opp.noise, () => new Promise(r => setTimeout(r, R().pause)));
     if (e.over) return finish();
     await e.endTurn(O);
     await startPlayerTurn();
@@ -426,12 +500,12 @@ async function finish() {
     state.beaten[opp.id] = (state.beaten[opp.id] || 0) + 1;
     reward = opp.reward;
     if (first && opp.unlockCard) { bonusCard = opp.unlockCard; addCard(bonusCard); }
-    await say(O, `…Bon. Je concède. Mais je pense toujours que ${O.pour ? topic.pour : topic.contre}.`, { expr: 'hurt' });
+    await say(O, fillQuote(pickFresh('concede', CONCEDE), topic, O.pour), { expr: 'hurt' });
     await say(O, opp.lose, { expr: 'hurt' });
     sfx.win();
   } else {
     reward = 20;
-    await say(P, `…Très bien, je concède. Mais pour la postérité : ${P.pour ? topic.pour : topic.contre}.`, { expr: 'hurt' });
+    await say(P, fillQuote(pickFresh('concede', CONCEDE), topic, P.pour), { expr: 'hurt' });
     await say(O, opp.win, { expr: 'smug' });
     sfx.lose();
   }
@@ -439,7 +513,7 @@ async function finish() {
   save();
   const v = await modal(`<div class="result ${won ? 'won' : 'lost'}">
       <div class="result-title">${won ? 'DÉBAT REMPORTÉ' : 'DÉBAT CONCÉDÉ'}</div>
-      <p>${won ? `${esc(opp.name)} renonce. Il n'a absolument pas changé d'avis, mais il renonce.` : `Vous renoncez. Vos convictions sont intactes, votre dignité un peu moins.`}</p>
+      <p>${won ? `${esc(opp.name)} renonce. ${opp.fem ? 'Elle' : 'Il'} n'a absolument pas changé d'avis, mais ${opp.fem ? 'elle' : 'il'} renonce.` : `Vous renoncez. Vos convictions sont intactes, votre dignité un peu moins.`}</p>
       <p class="reward">+${reward} 🪙 ${won ? '' : '<small>(prime de participation à la dégradation du débat public)</small>'}</p>
       ${bonusCard ? `<p>🎁 Carte débloquée :</p><div class="bonus-card">${cardHTML(bonusCard, { isNew: owned(bonusCard) === 1 })}</div>` : ''}
       <p class="small">Personne n'a été convaincu au cours de ce débat. Comme d'habitude.</p>

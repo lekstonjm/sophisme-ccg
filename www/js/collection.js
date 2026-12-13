@@ -32,7 +32,7 @@ export function renderCollection() {
       <div class="coll-head">
         <p>Sophismopédie : <b>${have}/${total}</b> sophismes découverts.</p>
         <div class="filters">
-          ${[['all', 'Tous'], ['owned', 'Possédés'], ...Object.entries(FAMILIES).map(([k, f]) => [k, f.icon])]
+          ${[['all', 'Tous'], ['owned', 'Possédés'], ...Object.entries(FAMILIES).map(([k, f]) => [k, `${f.icon} <small>${f.label}</small>`])]
             .map(([k, l]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}" title="${FAMILIES[k]?.label || l}">${l}</button>`).join('')}
         </div>
       </div>

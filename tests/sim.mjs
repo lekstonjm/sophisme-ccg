@@ -3,12 +3,21 @@ import { Engine, makeSide } from '../www/js/engine.js';
 import { aiTurn } from '../www/js/ai.js';
 import { OPPONENTS } from '../www/js/data/opponents.js';
 import { CARDS, CARD, STARTER_DECK, DECK_SIZE } from '../www/js/data/cards.js';
-import { TOPICS, fillQuote } from '../www/js/data/topics.js';
+import { TOPICS, fillQuote, cardQuotes } from '../www/js/data/topics.js';
+import * as LINES from '../www/js/data/lines.js';
+import { QUOTES } from '../www/js/data/quotes.js';
 import assert from 'node:assert/strict';
 
-for (const c of CARDS) for (const t of TOPICS) {
-  const q = fillQuote(c.quote, t, true);
-  assert(!/[{}]/.test(q), `placeholder non remplacé: ${c.id} / ${q}`);
+for (const id of Object.keys(QUOTES)) assert(CARD[id], `quotes.js : carte inconnue ${id}`);
+const lines = [...LINES.MOD_INTRO, ...LINES.CONCEDE, ...LINES.STANCE_OPP, ...LINES.STANCE_P];
+for (const c of CARDS) {
+  assert(cardQuotes(c.id).length >= 3, `${c.id} : moins de 3 répliques`);
+  lines.push(...cardQuotes(c.id));
+}
+for (const tpl of lines) for (const t of TOPICS) for (const pour of [true, false]) for (let k = 0; k < 3; k++) {
+  const q = fillQuote(tpl, t, pour);
+  assert(!/[{}]/.test(q), `placeholder non remplacé : ${q}`);
+  assert(!/\b(de|à) (le|les)\b|\bque (on|il|elle|un|une)\b/i.test(q), `contraction manquante : ${q}`);
 }
 for (const o of OPPONENTS) {
   assert.equal(o.deck.length, DECK_SIZE, `${o.id} deck size`);

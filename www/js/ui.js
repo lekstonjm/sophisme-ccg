@@ -3,7 +3,8 @@ import { state, save } from './state.js';
 import { sfx } from './audio.js';
 
 export const app = () => document.getElementById('app');
-export const sleep = ms => new Promise(r => setTimeout(r, state.fast ? ms / 2.5 : ms));
+const fast = () => state.reading === 'fast' || (!state.reading && state.fast);
+export const sleep = ms => new Promise(r => setTimeout(r, fast() ? ms / 2.5 : ms));
 
 export function topbar(title, { back = '#home' } = {}) {
   return `<header class="topbar">

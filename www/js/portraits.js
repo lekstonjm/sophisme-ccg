@@ -210,6 +210,16 @@ const CHARS = {
       ${both('<path d="M54 112 q8 4 0 10 q-8 4 0 10 q8 4 0 10" fill="none" stroke="#7a5030" stroke-width="2.5"/>')}`,
     front: c => `<path d="M62 92 C58 60 78 42 100 42 C122 42 142 60 138 92 C130 70 116 60 100 60 C84 60 70 70 62 92 Z" fill="${c.hair}" ${S}/>${shine('M74 56 Q86 46 100 46', 3)}`,
   },
+  machiavel: {
+    name: 'Nicolas Machiavel', skin: '#efc9a6', shade: '#cf9e7e', hair: '#1c1612', eyes: '#c0222a', eyes2: '#ffb0b0', intense: true, nose: 'long', lips: '#8a2a2a',
+    outfit: coat, cloth: '#7a1018', lapel: '#5a0a10', shirt: '#1c1612', collar: 'high',
+    back: c => `<path d="M58 100 C50 70 64 52 80 50 L120 50 C136 52 150 70 142 100 Z" fill="${c.hair}" ${S}/>`,
+    front: c => `<path d="M60 96 C58 80 62 70 70 66 C68 78 70 88 72 98 Z M140 96 C142 80 138 70 130 66 C132 78 130 88 128 98 Z" fill="${c.hair}" ${S}/>
+      <path d="M52 76 C48 44 72 26 100 26 C128 26 152 44 148 76 C134 66 118 62 100 62 C82 62 66 66 52 76 Z" fill="#b0141e" ${S}/>
+      <path d="M54 72 C70 60 130 60 146 72 L148 80 C130 70 70 70 52 80 Z" fill="#8a0e16" ${S2}/>
+      ${shine('M70 40 Q88 30 110 32')}`,
+    acc: () => `<g transform="translate(160 150)"><path d="M-14 6 L-10 -10 L-4 0 L0 -14 L4 0 L10 -10 L14 6 Z" fill="#f2c14e" ${S2}/><circle cx="0" cy="-14" r="2.5" fill="#e63946"/></g>`,
+  },
   gorgias: {
     name: 'Gorgias', skin: '#e4b088', shade: '#c48c64', hair: '#1f1f2a', eyes: '#d03a5a', eyes2: '#ffd0e0',
     outfit: toga, cloth: '#5b3fa0', trim: '#f2c14e',

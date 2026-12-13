@@ -8,6 +8,7 @@ import { portrait, PHILOSOPHERS } from './portraits.js';
 import { AVATARS, OPPONENTS } from './data/opponents.js';
 import { esc } from './cardview.js';
 import { CARDS } from './data/cards.js';
+import { legendHTML } from './help.js';
 
 function renderHome() {
   const have = CARDS.filter(c => state.collection[c.id]).length;
@@ -73,14 +74,9 @@ function renderHowto() {
     <section><h2>🎯 Le but</h2><p>Deux contradicteurs s'affrontent sur un sujet d'opinion. Personne ne cherche la vérité : il s'agit de faire <b>renoncer</b> l'autre. Quand la jauge de <b>Renoncement</b> d'un débatteur atteint <b>20</b>, il concède le débat… sans jamais être convaincu.</p></section>
     <section><h2>🎭 La Mauvaise foi</h2><p>Chaque sophisme coûte de la <b>Mauvaise foi</b> (le chiffre en haut à gauche de la carte). Vous en gagnez 1 de plus à chaque tour (max 10), et elle se recharge entièrement au début de votre tour.</p></section>
     <section><h2>🃏 Un tour de parole</h2><ol><li>Vous piochez une carte.</li><li>Touchez une carte pour la sélectionner, touchez-la à nouveau pour la jouer.</li><li>Appuyez sur <b>Fin du tour</b> quand vous êtes à court d'arguments (ou de mauvaise foi).</li></ol></section>
-    <section><h2>🛡️ Mots-clés</h2><ul>
-      <li><b>Renoncement</b> : les dégâts. À 20, on concède.</li>
-      <li><b>Aplomb</b> : absorbe le Renoncement avant la jauge.</li>
-      <li><b>Posture</b> : effet qui se répète au début de vos tours suivants.</li>
-      <li><b>Chercher dans la bibliothèque</b> : choisissez une carte de votre deck et ajoutez-la à votre main.</li>
-      <li><b>Défausser</b> : l'adversaire oublie des arguments au hasard.</li>
-      <li><b>À court d'arguments</b> : piocher dans un deck vide fait monter votre Renoncement, de plus en plus.</li>
-    </ul></section>
+    <section><h2>📖 Lire le débat</h2><p>Chaque sophisme joué s'accompagne d'une réplique qui le met en scène, tirée parmi plusieurs variantes. Sur la scène, le bouton de rythme règle la lecture : 🐢 posée, ▶️ normale, ⏩ rapide, ou 👆 manuelle (rien n'avance tant que vous ne touchez pas la scène). Touchez la scène pour passer une réplique.</p>
+      <p>Touchez le bandeau d'un débatteur (sa jauge, ses icônes) pour voir le détail de sa situation, ou ❔ pour la légende.</p></section>
+    <section><h2>🔎 Légende et règles</h2>${legendHTML()}</section>
     <section><h2>🛒 Collection</h2><p>Gagnez des <b>Crédits de Crédibilité</b> 🪙 en débattant, puis dépensez-les au <b>Sophistore</b> pour acheter des boosters. Construisez un deck de 20 cartes (2 exemplaires max, 1 pour les légendaires). Battre certains adversaires pour la première fois débloque leur carte signature.</p></section>
     <section><h2>📖 Avertissement</h2><p>Toutes les techniques de ce jeu sont des <b>sophismes</b> : des raisonnements fallacieux. Les reconnaître, c'est s'en protéger. Les utiliser dans la vraie vie, c'est devenir Schopenhauer (le caniche en moins).</p></section>
   </main>`;

@@ -206,6 +206,55 @@ export const CARDS = [
     ops: [{ op: 'hits', n: 2, times: 3 }, { op: 'buff', n: 2 }],
     def: "Ausculter les idoles au marteau pour entendre si elles sonnent creux. Spoiler : elles sonnent creux.",
     quote: "Ce qui ne me tue pas me rend plus fort. Et ton avis sur {sujet}… ne me tue pas. *BONG* *BONG* *BONG*" },
+  // ---------- Nouvelles mécaniques ----------
+  { id: 'clash', name: 'Le Clash', cost: 3, rarity: 'PC', family: 'emotion', art: '🧨',
+    ops: [{ op: 'both', n: 5, self: 2 }],
+    def: "Monter le ton jusqu'à ce que tout le monde perde la face. Personne ne gagne, mais l'audience explose.",
+    quote: "Tu veux la guerre sur {sujet} ? Tu vas l'avoir ! On va tous y laisser des plumes !" },
+  { id: 'nirvana', name: 'Sophisme du nirvana', cost: 2, rarity: 'C', family: 'logique', art: '☁️',
+    ops: [{ op: 'both', n: 3, self: 2 }, { op: 'draw', n: 1 }],
+    def: "Rejeter toute solution parce qu'elle n'est pas parfaite. Y compris la sienne, mais ça, on le remarque moins.",
+    quote: "Ta position sur {sujet} n'est pas parfaite. La mienne non plus. Donc on a tous les deux tort, mais toi davantage." },
+  { id: 'element_langage', name: 'Élément de langage', cost: 1, rarity: 'PC', family: 'diversion', art: '🎙️',
+    ops: [{ op: 'retain', n: 1 }],
+    def: "Une phrase toute faite, répétée à l'identique sur tous les plateaux. Recyclable à l'infini.",
+    quote: "Je le redis avec force et détermination : {these}. Notez-le bien, je le redirai." },
+  { id: 'disque_raye', name: 'Disque rayé', cost: 3, rarity: 'R', family: 'emotion', art: '💿',
+    ops: [{ op: 'shield', n: 2 }, { op: 'retain', n: 2 }],
+    def: "Effet de vérité illusoire : à force d'être répété, un argument finit par sembler vrai.",
+    quote: "{these}. Je l'ai déjà dit ? Je le redis. À force, ça deviendra vrai." },
+  { id: 'charge_preuve', name: 'Renverser la charge de la preuve', cost: 2, rarity: 'PC', family: 'logique', art: '🔄',
+    ops: [{ op: 'reflect', n: 1 }, { op: 'draw', n: 1 }],
+    def: "Exiger de l'autre qu'il prouve que vous avez tort, plutôt que de prouver que vous avez raison.",
+    quote: "Ce n'est pas à moi de prouver que {these}. C'est à toi de prouver le contraire. Vas-y, j'attends." },
+  { id: 'recuperation', name: 'Récupération', cost: 3, rarity: 'R', family: 'diversion', art: '🧲',
+    ops: [{ op: 'steal', n: 1 }, { op: 'dmg', n: 1 }],
+    def: "S'approprier l'argument de l'adversaire et le retourner à son profit. Il ne l'a jamais vu venir.",
+    quote: "Merci pour cet argument. Je le prends : il marche beaucoup mieux dans ma bouche." },
+  { id: 'cout_irrecuperable', name: 'Coût irrécupérable', cost: 2, rarity: 'PC', family: 'logique', art: '🕳️',
+    ops: [{ op: 'sunk', n: 1, per: 3 }],
+    def: "Continuer à défendre une position parce qu'on y a déjà trop investi. Plus on s'enfonce, plus on s'acharne.",
+    quote: "J'ai défendu que {these} pendant vingt ans. Ce n'est pas maintenant que je vais changer d'avis !" },
+  { id: 'surenchere', name: 'Surenchère', cost: 2, rarity: 'C', family: 'emotion', art: '📈',
+    ops: [{ op: 'combo', n: 2, bonus: 3 }],
+    def: "Chaque argument doit être plus outrancier que le précédent. L'escalade est le message.",
+    quote: "Et ce n'est pas tout ! Sur {sujet}, c'est encore PIRE que ce que je viens de dire !" },
+  { id: 'simplification', name: 'Simplification abusive', cost: 0, rarity: 'C', family: 'logique', art: '🧢',
+    ops: [{ op: 'discount', n: 2 }],
+    def: "Réduire un problème complexe à une formule de trois mots. Ça tient sur une casquette.",
+    quote: "{sujet} ? C'est simple : {these}. Point. Suivant." },
+  { id: 'texan', name: "Tireur d'élite texan", cost: 1, rarity: 'PC', family: 'logique', art: '🤠',
+    ops: [{ op: 'scry', n: 3 }],
+    def: "Tirer d'abord, dessiner la cible ensuite : ne garder que les données qui arrangent. On ne rate jamais.",
+    quote: "Regarde : toutes les données confirment que {these}. Enfin, celles que j'ai gardées." },
+  { id: 'survivant', name: 'Biais du survivant', cost: 2, rarity: 'PC', family: 'autorite', art: '🛟',
+    ops: [{ op: 'recall', n: 1 }, { op: 'heal', n: 1 }],
+    def: "Ne regarder que ceux qui ont réussi en oubliant tous les autres. Les perdants ne témoignent jamais.",
+    quote: "Tous ceux qui ont réussi pensaient que {these}. Les autres ? On n'en parle pas, ils ont échoué." },
+  { id: 'machiavel', name: 'Machiavel — La fin justifie les moyens', cost: 6, rarity: 'L', family: 'philo', art: '👑', portrait: 'machiavel',
+    ops: [{ op: 'both', n: 7, self: 2 }, { op: 'retain', n: 1 }],
+    def: "Peu importe la méthode pourvu qu'on gagne. (Machiavel n'a jamais écrit cette phrase. Ce qui est, en soi, assez machiavélique.)",
+    quote: "La fin justifie les moyens. Et la fin de ce débat, c'est ta défaite. Les moyens, tu vas les sentir passer." },
 ];
 
 export const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
@@ -220,6 +269,15 @@ export function describeOp(o) {
     case 'handDmg': return `Inflige 1 Renoncement par carte dans la main adverse (max ${o.max}).`;
     case 'mirror': return `Inflige autant que le dernier sophisme adverse (min ${o.min}).`;
     case 'self': return `Vous subissez ${o.n} Renoncement (la honte).`;
+    case 'both': return `Inflige <b>${o.n}</b> Renoncement à l'adversaire… et <b>${o.self}</b> à vous.`;
+    case 'sunk': return `Inflige ${o.n}, +1 par tranche de ${o.per} de votre propre Renoncement.`;
+    case 'combo': return `Inflige ${o.n}. <b>+${o.bonus}</b> si vous avez déjà joué une carte ce tour.`;
+    case 'retain': return o.n > 1 ? `Vos <b>${o.n}</b> prochains sophismes reviennent en main après usage.` : `Votre prochain sophisme revient en main après usage.`;
+    case 'reflect': return `La prochaine attaque reçue est <b>renvoyée</b> à l'adversaire.`;
+    case 'discount': return `Votre prochaine carte coûte <b>${o.n}</b> de moins.`;
+    case 'steal': return `Volez ${o.n} carte au hasard dans la main adverse.`;
+    case 'scry': return `Regardez les ${o.n} cartes du dessus de votre bibliothèque, gardez-en une.`;
+    case 'recall': return `Récupérez une carte de votre défausse.`;
     case 'heal': return `Retire <b>${o.n}</b> de votre Renoncement.`;
     case 'shield': return `+<b>${o.n}</b> Aplomb.`;
     case 'draw': return `Piochez ${o.n} ${plural(o.n, 'carte')}.`;
@@ -238,7 +296,7 @@ export function describeOp(o) {
 export const describe = card => card.ops.map(describeOp).join(' ');
 
 /** Carte qui inflige des dégâts directs ? */
-export const isOffensive = card => card.ops.some(o => ['dmg', 'hits', 'handDmg', 'mirror', 'dot'].includes(o.op));
+export const isOffensive = card => card.ops.some(o => ['dmg', 'hits', 'handDmg', 'mirror', 'dot', 'both', 'sunk', 'combo'].includes(o.op));
 
 export const STARTER_DECK = [
   'ad_hominem', 'ad_hominem', 'genetique', 'genetique', 'hareng', 'hareng',

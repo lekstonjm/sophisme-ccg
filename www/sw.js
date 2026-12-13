@@ -7,7 +7,7 @@ const ASSETS = [
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'js/main.js', 'js/ui.js', 'js/state.js', 'js/audio.js', 'js/cardview.js', 'js/portraits.js',
   'js/engine.js', 'js/ai.js', 'js/battle.js', 'js/shop.js', 'js/collection.js',
-  'js/data/cards.js', 'js/data/topics.js', 'js/data/opponents.js',
+  'js/data/cards.js', 'js/data/topics.js', 'js/data/opponents.js', 'js/data/quotes.js', 'js/data/lines.js', 'js/help.js',
 ];
 
 self.addEventListener('install', e => {

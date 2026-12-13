@@ -10,12 +10,17 @@ Personne n'est jamais convaincu : on gagne quand l'adversaire **renonce**.
   Diogène, Socrate, Descartes, Simone de Beauvoir, Kant, Nietzsche et Arthur Schopenhauer (boss), sur 9 sujets,
   sous la modération de Voltaire. Votre position est tirée au sort : vos convictions n'ont aucune importance.
 - **Avatars** : vous incarnez Protagoras, puis chaque philosophe vaincu devient jouable.
-- **Cartes** : 44 sophismes (ad hominem, homme de paille, pente glissante, Gish gallop…) répartis
-  en 6 familles et 4 raretés, dont 9 philosophes légendaires qui déclenchent un cut-in d'attaque spéciale.
+- **Cartes** : 56 sophismes (ad hominem, homme de paille, pente glissante, Gish gallop, coût irrécupérable,
+  tireur d'élite texan…) répartis en 6 familles et 4 raretés, dont 10 philosophes légendaires qui déclenchent
+  un cut-in d'attaque spéciale. Chaque carte a au moins 4 répliques qui mettent le sophisme en scène
+  (`www/js/data/quotes.js`), sans répétition immédiate.
 - **Ressources** : la *Mauvaise foi* (mana, +1 par tour, max 10), la jauge de *Renoncement*
   (à 20, on concède) et l'*Aplomb* (bouclier).
 - **Effets** : chercher une carte dans la bibliothèque, faire défausser, postures sur plusieurs tours,
-  taxe sur les cartes adverses, silence, rejouer la carte précédente…
+  taxe sur les cartes adverses, silence, rejouer la carte précédente, dégâts partagés (vous aussi encaissez),
+  cartes qui reviennent en main, renvoi d'attaque, vol de carte, réduction de coût, récupération dans la défausse…
+  Deux sophismes offensifs de la même famille d'affilée déclenchent un **Enchaînement** (+1).
+- **Lecture** : rythme réglable pendant le débat (posé, normal, rapide, manuel).
 - **Sophistore** : faux magasin en ligne de boosters payés en *Crédits de Crédibilité* (monnaie fictive
   gagnée en débattant), échantillon gratuit quotidien, revente des doublons.
 - **PWA** : installable, jouable hors ligne, sauvegarde dans le navigateur (localStorage).
@@ -31,7 +36,8 @@ www/                 site statique déployé tel quel (aucune étape de build)
   js/shop.js         Sophistore et ouverture des boosters
   js/collection.js   collection et construction du deck
   js/portraits.js    portraits manga SVG générés (expressions : normal, smug, angry, hurt)
-  js/data/           cartes, sujets, adversaires
+  js/data/           cartes, répliques (quotes.js), dialogues (lines.js), sujets, adversaires
+  js/help.js         légende des icônes et des mots-clés
 tests/sim.mjs        validation des données + simulation IA contre IA (équilibrage)
 ```
 

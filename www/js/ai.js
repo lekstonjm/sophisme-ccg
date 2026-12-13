@@ -27,10 +27,19 @@ function estimate(e, s, card, depth = 0) {
         break;
       }
       case 'silence': v += 1.5; break;
+      case 'both': dmg += o.n; v -= s.reno + o.self >= MAX_RENO ? 999 : o.self * (s.reno > 12 ? 1.3 : 0.8); break;
+      case 'sunk': dmg += o.n + Math.floor(s.reno / o.per); break;
+      case 'combo': dmg += o.n + (s.playedThisTurn > 0 ? o.bonus : 0); break;
+      case 'retain': v += s.hand.length > 1 ? 1.6 * o.n : 0; break;
+      case 'reflect': v += 2.2; break;
+      case 'discount': v += s.hand.some(c => CARD[c.id].cost > s.mana && CARD[c.id].cost - o.n <= s.mana) ? 2.5 : 0.3; break;
+      case 'steal': v += f.hand.length ? 2.4 : 0; break;
+      case 'scry': v += s.deck.length ? 1.8 : 0; break;
+      case 'recall': v += s.grave.length > 1 ? 2 : 0; break;
       case 'cleanse': v += f.shield + f.buff + f.postures.reduce((a, p) => a + p.n * p.turns, 0) * 0.8; break;
     }
   }
-  if (dmg > 0) dmg += s.buff;
+  if (dmg > 0) dmg += s.buff + (s.lastFamily === card.family ? 1 : 0);
   v += dmg;
   const need = MAX_RENO - f.reno + f.shield;
   if (dmg >= need) v += 1000; // coup de grâce

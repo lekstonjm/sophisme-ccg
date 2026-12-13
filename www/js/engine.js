@@ -23,11 +23,13 @@ export function makeSide({ id, name, deckIds, pour, ai = false }) {
     reno: 0, shield: 0, mana: 0, maxMana: 0,
     buff: 0, tax: 0, pendingTax: 0, silenced: false, fatigue: 0,
     postures: [], prevCardId: null, lastDmg: 0, playedThisTurn: 0,
+    retain: 0, reflect: 0, discount: 0, lastFamily: null,
   };
 }
 
 const noop = async () => {};
-const HOOKS = ['play', 'hit', 'heal', 'shield', 'draw', 'discard', 'burn', 'log', 'update', 'end', 'posture', 'chooseTutor', 'turn'];
+const HOOKS = ['play', 'hit', 'heal', 'shield', 'draw', 'discard', 'burn', 'log', 'update', 'end', 'posture', 'chooseTutor', 'turn', 'combo'];
+const OFFENSIVE = ['dmg', 'hits', 'handDmg', 'mirror', 'both', 'sunk', 'combo'];
 
 export class Engine {
   constructor(p, o, hooks = {}) {
@@ -40,7 +42,7 @@ export class Engine {
     this.bonus = 0;
   }
   foe(s) { return s === this.p ? this.o : this.p; }
-  cost(s, inst) { return Math.max(0, CARD[inst.id].cost + s.tax); }
+  cost(s, inst) { return Math.max(0, CARD[inst.id].cost + s.tax - s.discount); }
   canPlay(s, inst) { return !this.over && this.current === s && this.cost(s, inst) <= s.mana; }
 
   async setup(first) {
@@ -76,6 +78,7 @@ export class Engine {
     s.mana = s.maxMana;
     s.tax = s.pendingTax; s.pendingTax = 0;
     s.playedThisTurn = 0;
+    s.lastFamily = null;
     await this.hooks.turn(s);
     // Postures
     for (const p of [...s.postures]) {
@@ -105,19 +108,36 @@ export class Engine {
     if (!this.canPlay(s, inst)) return false;
     const card = CARD[inst.id];
     s.mana -= this.cost(s, inst);
+    if (!card.ops.some(o => o.op === 'discount')) s.discount = 0;
     s.hand = s.hand.filter(c => c !== inst);
     s.grave.push(inst);
     s.playedThisTurn++;
+    // Élément de langage : la carte reviendra en main
+    const keep = s.retain > 0 && !card.ops.some(o => o.op === 'retain');
+    if (keep) s.retain--;
     this.hooks.update();
     await this.hooks.play(s, inst);
     const prev = s.prevCardId;
     this.bonus = 0;
-    const offensive = card.ops.some(o => ['dmg', 'hits', 'handDmg', 'mirror'].includes(o.op));
+    const offensive = card.ops.some(o => OFFENSIVE.includes(o.op));
     if (offensive && s.buff) { this.bonus = s.buff; s.buff = 0; }
+    // Enchaînement : même famille que la carte précédente du tour => +1
+    if (offensive && s.lastFamily === card.family) {
+      this.bonus += 1;
+      await this.hooks.combo(s, card);
+    }
+    s.lastFamily = card.family;
     const dealt = await this.runOps(s, card, prev, 0);
     if (offensive) s.lastDmg = dealt;
     s.prevCardId = card.id;
     this.bonus = 0;
+    if (keep && !this.over && s.grave.includes(inst)) {
+      s.grave = s.grave.filter(c => c !== inst);
+      if (s.hand.length < HAND_MAX) {
+        s.hand.push(inst);
+        await this.hooks.log(`${card.name} revient dans la main de ${s.name}. Ça resservira.`);
+      }
+    }
     this.hooks.update();
     return true;
   }
@@ -133,6 +153,43 @@ export class Engine {
         case 'handDmg': dealt += await this.damage(s, f, Math.min(o.max, f.hand.length)); break;
         case 'mirror': dealt += await this.damage(s, f, Math.max(o.min || 0, f.lastDmg)); break;
         case 'self': await this.addReno(s, o.n, s); break;
+        case 'both':
+          dealt += await this.damage(s, f, o.n);
+          if (!this.over) await this.damage(s, s, o.self, { noBonus: true, noReflect: true });
+          break;
+        case 'sunk': dealt += await this.damage(s, f, o.n + Math.floor(s.reno / o.per)); break;
+        case 'combo': dealt += await this.damage(s, f, o.n + (s.playedThisTurn > 1 ? o.bonus : 0)); break;
+        case 'retain': s.retain += o.n; await this.hooks.log(`${s.name} garde ses ${o.n > 1 ? `${o.n} prochains arguments` : 'prochain argument'} sous le coude.`); break;
+        case 'reflect': s.reflect += o.n; await this.hooks.log(`${s.name} renverse la charge de la preuve : la prochaine attaque sera renvoyée.`); break;
+        case 'discount': s.discount += o.n; await this.hooks.log(`La prochaine carte de ${s.name} coûte ${o.n} de moins.`); break;
+        case 'steal': {
+          for (let i = 0; i < o.n && f.hand.length; i++) {
+            const [inst] = f.hand.splice(Math.floor(Math.random() * f.hand.length), 1);
+            if (s.hand.length < HAND_MAX) { s.hand.push(inst); await this.hooks.log(`${s.name} s'approprie « ${CARD[inst.id].name} » de ${f.name}.`); }
+            else { f.grave.push(inst); await this.hooks.discard(f, inst); }
+          }
+          break;
+        }
+        case 'scry': {
+          const top = s.deck.slice(-o.n);
+          if (!top.length) { await this.hooks.log(`${s.name} vise… mais n'a plus rien à viser.`); break; }
+          let pick = s.ai ? bestTutor(top) : await this.hooks.chooseTutor(s, top, 'Tireur d\'élite : gardez une carte, les autres vont sous la pile');
+          if (!pick || !top.includes(pick)) pick = bestTutor(top);
+          s.deck = s.deck.filter(c => !top.includes(c));
+          s.deck.unshift(...top.filter(c => c !== pick));
+          if (s.hand.length < HAND_MAX) { s.hand.push(pick); await this.hooks.draw(s, pick, true); }
+          else { s.grave.push(pick); await this.hooks.burn(s, pick); }
+          break;
+        }
+        case 'recall': {
+          const opts = s.grave.filter(c => !CARD[c.id].ops.some(x => x.op === 'recall'));
+          if (!opts.length) { await this.hooks.log(`${s.name} cherche un ancien argument… aucun n'a survécu.`); break; }
+          let pick = s.ai ? bestTutor(opts) : await this.hooks.chooseTutor(s, opts, 'Défausse : récupérez un argument qui a « survécu »');
+          if (!pick || !opts.includes(pick)) pick = bestTutor(opts);
+          s.grave = s.grave.filter(c => c !== pick);
+          if (s.hand.length < HAND_MAX) { s.hand.push(pick); await this.hooks.draw(s, pick, true); }
+          break;
+        }
         case 'heal': {
           const n = Math.min(o.n, s.reno);
           s.reno -= n;
@@ -176,7 +233,7 @@ export class Engine {
         }
         case 'silence': f.silenced = true; await this.hooks.log(`${f.name} ne piochera pas au prochain tour.`); break;
         case 'cleanse':
-          f.shield = 0; f.postures = []; f.buff = 0;
+          f.shield = 0; f.postures = []; f.buff = 0; f.reflect = 0; f.retain = 0;
           await this.hooks.log(`L'Aplomb et les postures de ${f.name} s'effondrent.`);
           break;
       }
@@ -185,9 +242,14 @@ export class Engine {
     return dealt;
   }
 
-  async damage(src, tgt, n, { noBonus = false } = {}) {
+  async damage(src, tgt, n, { noBonus = false, noReflect = false } = {}) {
     if (this.over) return 0;
     if (!noBonus && this.bonus) { n += this.bonus; this.bonus = 0; }
+    if (!noReflect && tgt.reflect > 0 && src !== tgt && n > 0) {
+      tgt.reflect--;
+      await this.hooks.log(`${tgt.name} renvoie l'attaque : « Prouve-le d'abord ! »`);
+      return this.damage(tgt, src, n, { noBonus: true, noReflect: true });
+    }
     const absorbed = Math.min(tgt.shield, n);
     tgt.shield -= absorbed;
     const rest = n - absorbed;

@@ -424,3 +424,18 @@ cite { display: block; font-size: .85em; color: #666; }
 .hp { background-image: repeating-conic-gradient(from 0deg at 50% 60%, rgba(255,255,255,.18) 0 3deg, transparent 3deg 12deg) !important; }
 .hp.left { background-color: #3a64b0; }
 .hp.right { background-color: #a83434; }
+
+/* ===== Lisibilité, légende, nouveaux effets ===== */
+.shout .bubble.long { font-size: clamp(1.5rem, 6.2vw, 2.5rem); max-width: 94%; text-align: center; line-height: 1.05; }
+.textbox.manual .tb-next { opacity: 1; animation: bob .6s infinite; font-size: .8rem; }
+.textbox.manual .tb-next::before { content: 'Touchez pour continuer '; color: #fff; opacity: .7; }
+.float.combo { color: #ffe14d; font-size: 1.1rem; }
+.hud { cursor: pointer; }
+.hud::after { content: 'ⓘ'; position: absolute; right: 6px; bottom: 4px; font-size: .7rem; opacity: .45; }
+.legend dt { font-weight: 800; margin-top: .55em; }
+.legend dd { margin: .1em 0 0 1.6em; font-size: .92em; }
+.legend h3 { margin: 1em 0 .2em; font: 400 1.25rem var(--shout); letter-spacing: .5px; }
+.legend .fams { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .3em; }
+.legend .fams span { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; border: 2px solid var(--ink); }
+.howto .legend dd { opacity: .9; }
+.chip small { font-size: .78em; opacity: 1; }
