@@ -14,7 +14,7 @@ function estimate(e, s, card, depth = 0) {
       case 'self': v -= s.reno + o.n >= MAX_RENO ? 999 : o.n * 1.2; break;
       case 'heal': v += Math.min(o.n, s.reno) * (s.reno > 12 ? 1.4 : 0.7); break;
       case 'shield': v += o.n * (s.reno > 10 ? 1 : 0.7); break;
-      case 'draw': v += s.deck.length ? o.n * (s.hand.length < HAND_MAX - 2 ? 1.4 : 0.2) : -2; break;
+      case 'draw': v += s.deck.length > 5 ? o.n * (s.hand.length < HAND_MAX - 2 ? 1.4 : 0.2) : s.deck.length ? 0.1 : -2; break;
       case 'tutor': v += s.deck.length ? 2.2 : 0; break;
       case 'discard': v += Math.min(o.n, f.hand.length) * 1.5; break;
       case 'buff': v += o.n * 0.8; break;

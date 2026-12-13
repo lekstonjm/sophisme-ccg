@@ -190,6 +190,22 @@ export const CARDS = [
     ops: [{ op: 'silence' }, { op: 'tax', n: 2 }, { op: 'dot', n: 1, turns: 4 }],
     def: "Pour atteindre la tortue, Achille doit d'abord parcourir la moitié du chemin, puis la moitié de la moitié… Votre argument n'arrivera jamais.",
     quote: "Avant d'arriver à ta conclusion sur {sujet}, tu dois parcourir la moitié de ton raisonnement. Puis la moitié de la moitié. Courage." },
+  { id: 'descartes', name: 'Descartes — Doute hyperbolique', cost: 5, rarity: 'L', family: 'philo', art: '🤔', portrait: 'descartes',
+    ops: [{ op: 'cleanse' }, { op: 'discard', n: 1 }, { op: 'draw', n: 2 }, { op: 'dmg', n: 2 }],
+    def: "Douter de tout ce qui peut l'être. Surtout des arguments de l'adversaire. Jamais des siens.",
+    quote: "Je doute de ton argument sur {sujet}. Je doute de toi. Je doute de cette table. Mais je ne doute pas que {these}." },
+  { id: 'beauvoir', name: 'Beauvoir — On ne naît pas convaincu', cost: 5, rarity: 'L', family: 'philo', art: '📖', portrait: 'beauvoir',
+    ops: [{ op: 'dmg', n: 4 }, { op: 'silence' }, { op: 'draw', n: 1 }],
+    def: "« On ne naît pas femme, on le devient. » Ici détourné : on ne naît pas d'accord avec vous, et on ne le devient pas.",
+    quote: "On ne naît pas convaincu que {antithese}, on le devient. Par paresse, généralement." },
+  { id: 'kant', name: 'Kant — Impératif catégorique', cost: 5, rarity: 'L', family: 'philo', art: '⏱️', portrait: 'kant',
+    ops: [{ op: 'heal', n: 3 }, { op: 'shield', n: 3 }, { op: 'tax', n: 1 }],
+    def: "Agis seulement d'après la maxime grâce à laquelle tu peux vouloir qu'elle devienne une loi universelle. Ou au moins une règle de débat.",
+    quote: "Si tout le monde pensait que {antithese}, l'univers s'effondrerait. Je l'ai vérifié, à 15 h 30 précises." },
+  { id: 'nietzsche', name: 'Nietzsche — Philosopher au marteau', cost: 6, rarity: 'L', family: 'philo', art: '🔨', portrait: 'nietzsche',
+    ops: [{ op: 'hits', n: 2, times: 3 }, { op: 'buff', n: 2 }],
+    def: "Ausculter les idoles au marteau pour entendre si elles sonnent creux. Spoiler : elles sonnent creux.",
+    quote: "Ce qui ne me tue pas me rend plus fort. Et ton avis sur {sujet}… ne me tue pas. *BONG* *BONG* *BONG*" },
 ];
 
 export const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));

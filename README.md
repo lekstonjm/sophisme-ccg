@@ -6,10 +6,12 @@ Personne n'est jamais convaincu : on gagne quand l'adversaire **renonce**.
 
 ## Le jeu
 
-- **Débats** : 5 adversaires à débloquer, de Tonton Gérard à Arthur Schopenhauer, sur 9 sujets.
-  Votre position est tirée au sort : vos convictions n'ont aucune importance.
-- **Cartes** : 40 sophismes (ad hominem, homme de paille, pente glissante, Gish gallop…) répartis
-  en 6 familles et 4 raretés, dont des philosophes légendaires (Schopenhauer, Socrate, Diogène, Gorgias, Zénon).
+- **Débats** : uniquement des philosophes célèbres, en style manga poussé à fond. 7 adversaires à débloquer :
+  Diogène, Socrate, Descartes, Simone de Beauvoir, Kant, Nietzsche et Arthur Schopenhauer (boss), sur 9 sujets,
+  sous la modération de Voltaire. Votre position est tirée au sort : vos convictions n'ont aucune importance.
+- **Avatars** : vous incarnez Protagoras, puis chaque philosophe vaincu devient jouable.
+- **Cartes** : 44 sophismes (ad hominem, homme de paille, pente glissante, Gish gallop…) répartis
+  en 6 familles et 4 raretés, dont 9 philosophes légendaires qui déclenchent un cut-in d'attaque spéciale.
 - **Ressources** : la *Mauvaise foi* (mana, +1 par tour, max 10), la jauge de *Renoncement*
   (à 20, on concède) et l'*Aplomb* (bouclier).
 - **Effets** : chercher une carte dans la bibliothèque, faire défausser, postures sur plusieurs tours,
@@ -28,7 +30,7 @@ www/                 site statique déployé tel quel (aucune étape de build)
   js/battle.js       écran de débat (dialogues façon prétoire)
   js/shop.js         Sophistore et ouverture des boosters
   js/collection.js   collection et construction du deck
-  js/portraits.js    portraits SVG générés
+  js/portraits.js    portraits manga SVG générés (expressions : normal, smug, angry, hurt)
   js/data/           cartes, sujets, adversaires
 tests/sim.mjs        validation des données + simulation IA contre IA (équilibrage)
 ```

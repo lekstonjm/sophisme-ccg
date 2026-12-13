@@ -7,10 +7,12 @@ import { aiTurn } from './ai.js';
 import { state, save, owned, addCard } from './state.js';
 import { app, topbar, modal, toast, sleep, addCoins } from './ui.js';
 import { cardHTML, esc } from './cardview.js';
-import { portrait } from './portraits.js';
+import { portrait, PHILOSOPHERS } from './portraits.js';
 import { sfx } from './audio.js';
 
 const unlocked = i => i === 0 || !!state.beaten[OPPONENTS[i - 1].id];
+export const avatarId = () => state.avatar || 'protagoras';
+const MOD = { id: 'mod', name: 'Voltaire (modérateur)' };
 
 // ---------------------------------------------------------------- Sélection
 export function renderDebateSelect() {
@@ -19,11 +21,12 @@ export function renderDebateSelect() {
     <p class="lead">Choisissez votre contradicteur. Personne ne changera d'avis, mais quelqu'un finira par renoncer.</p>
     <div class="opps">
       ${OPPONENTS.map((o, i) => {
-        const ok = unlocked(i);
+        const self = o.portrait === avatarId();
+        const ok = unlocked(i) && !self;
         const wins = state.beaten[o.id] || 0;
         return `<button class="opp ${ok ? '' : 'locked'}" data-o="${o.id}" ${ok ? '' : 'disabled'}>
-          <div class="opp-portrait">${ok ? portrait(o.portrait, 'smug') : '<span>🔒</span>'}</div>
-          <div class="opp-info"><b>${ok ? o.name : '???'}</b><small>${ok ? o.title : `Battez ${OPPONENTS[i - 1].name} pour débloquer`}</small>
+          <div class="opp-portrait">${ok || self ? portrait(o.portrait, 'smug') : '<span>🔒</span>'}</div>
+          <div class="opp-info"><b>${ok || self ? o.name : '???'}</b><small>${ok ? o.title : self ? "C'est vous ! Débattre contre soi-même, c'est de la dialectique hégélienne. Changez d'avatar." : `Battez ${OPPONENTS[i - 1].name} pour débloquer`}</small>
           ${ok ? `<span class="opp-meta">Niveau ${i + 1} · gain ${o.reward} 🪙 ${wins ? `· ${wins} victoire(s)` : ''}${o.unlockCard && !wins ? ` · 🎁 carte « ${CARD[o.unlockCard].name} »` : ''}</span>` : ''}</div>
         </button>`;
       }).join('')}
@@ -40,7 +43,7 @@ async function chooseTopic(oppId) {
     return;
   }
   const p = modal(`<h2>Sujet du débat</h2><div class="topics">
-      <button class="topic rnd" data-t="random">🎲 Au hasard <small>(comme les opinions de Tonton Gérard)</small></button>
+      <button class="topic rnd" data-t="random">🎲 Au hasard <small>(comme les opinions de Diogène sur l'hygiène)</small></button>
       ${TOPICS.map(t => `<button class="topic" data-t="${t.id}">${esc(t.question)}</button>`).join('')}</div>`, [], { cls: 'wide' });
   const wrap = document.querySelector('.modal-wrap:last-child');
   wrap.querySelectorAll('.topic').forEach(b => b.onclick = () => { sfx.click(); wrap._close(b.dataset.t); });
@@ -61,7 +64,7 @@ let B = null; // état d'affichage du combat courant
 
 export function startBattle(oppId, topic, pour) {
   const opp = OPP[oppId];
-  const P = makeSide({ id: 'p', name: state.name, deckIds: state.deck, pour });
+  const P = makeSide({ id: 'p', name: PHILOSOPHERS[avatarId()], deckIds: state.deck, pour });
   const O = makeSide({ id: 'o', name: opp.name, deckIds: opp.deck, pour: !pour, ai: true });
   O.shield = opp.shield || 0;
   B = { opp, topic, P, O, busy: true, selected: null, log: [], ended: false };
@@ -88,11 +91,14 @@ function renderBattleShell() {
     <div class="stage" id="stage">
       <div class="topic-banner">⚖️ ${esc(topic.question)}</div>
       <div class="stage-bg" id="stage-bg"></div>
+      <div class="speedlines" id="speedlines"></div>
       <div class="actor" id="actor"></div>
       <div class="desk"></div>
       <div class="played" id="played"></div>
       <div class="shout" id="shout"></div>
       <div class="floaters" id="floaters"></div>
+      <div class="cutin" id="cutin"></div>
+      <div class="sfx-text" id="sfx-text"></div>
       <div class="ticker" id="ticker"></div>
       <div class="textbox hidden" id="textbox"><div class="nameplate" id="nameplate"></div><div class="tb-text" id="tbtext"></div><div class="tb-next">▼</div></div>
       <div class="stage-tools">
@@ -123,9 +129,7 @@ function setActor(who, expr = 'normal') {
   const bg = document.getElementById('stage-bg');
   if (!actor) return;
   const side = who === 'mod' ? 'mod' : who.id;
-  const html = who === 'mod'
-    ? '<div class="moderator">🔨<small>Le Modérateur</small></div>'
-    : portrait(who.id === 'p' ? 'player' : B.opp.portrait, expr);
+  const html = who === 'mod' ? portrait('voltaire', expr === 'normal' ? 'smug' : expr) : portrait(who.id === 'p' ? avatarId() : B.opp.portrait, expr);
   if (actor.dataset.side !== side) {
     actor.className = `actor enter-${side === 'p' ? 'left' : 'right'}`;
     void actor.offsetWidth;
@@ -141,10 +145,10 @@ async function say(who, text, { expr = 'normal', voice } = {}) {
   const tb = document.getElementById('textbox');
   tb.classList.remove('hidden');
   tb.classList.toggle('mod', who === 'mod');
-  document.getElementById('nameplate').textContent = who === 'mod' ? 'Le Modérateur' : who.name;
+  document.getElementById('nameplate').textContent = who === 'mod' ? MOD.name : who.name;
   const out = document.getElementById('tbtext');
   out.textContent = '';
-  const pitch = voice || (who === 'mod' ? 160 : who.id === 'p' ? 240 : B.opp.voice);
+  const pitch = voice || (who === 'mod' ? 170 : who.id === 'p' ? 220 : B.opp.voice);
   let skip = false;
   advance = () => { skip = true; };
   const step = state.fast ? 8 : 22;
@@ -168,11 +172,38 @@ async function shout(text) {
   if (!el) return;
   el.innerHTML = `<div class="bubble"><span>${text}</span></div>`;
   el.className = 'shout show';
-  document.getElementById('stage').classList.add('shake');
+  document.getElementById('stage').classList.add('shake', 'speed');
   sfx.shout();
   await sleep(750);
   el.className = 'shout';
-  document.getElementById('stage')?.classList.remove('shake');
+  document.getElementById('stage')?.classList.remove('shake', 'speed');
+}
+
+// Coupure façon « attaque spéciale » : bandeau en diagonale, gros plan sur le regard.
+async function cutin(s, c) {
+  const el = document.getElementById('cutin');
+  if (!el) return;
+  const pid = s.id === 'p' ? avatarId() : B.opp.portrait;
+  el.innerHTML = `<div class="cutin-band ${s.id === 'p' ? 'from-left' : 'from-right'}">
+      <div class="cutin-eyes">${portrait(pid, 'angry')}</div>
+      <div class="cutin-txt"><small>${esc(s.name)}</small>${esc(c.name.split(' — ')[1] || c.name)}</div></div>`;
+  el.className = 'cutin show';
+  document.getElementById('stage')?.classList.add('speed');
+  sfx.shout();
+  await sleep(1300);
+  el.className = 'cutin';
+  document.getElementById('stage')?.classList.remove('speed');
+}
+
+const ONO = ['BAM !', 'VLAN !', 'PAF !', 'KRAK !', 'BOUM !', 'TCHAC !', 'SHBAM !'];
+function onomatopoeia(n) {
+  const el = document.getElementById('sfx-text');
+  if (!el) return;
+  el.textContent = n >= 6 ? 'KA-BOOOM !!' : pick(ONO);
+  el.style.setProperty('--rot', `${Math.round(Math.random() * 30 - 15)}deg`);
+  el.style.setProperty('--x', `${Math.round(10 + Math.random() * 50)}%`);
+  el.className = `sfx-text show ${n >= 4 ? 'big' : ''}`;
+  setTimeout(() => { el.className = 'sfx-text'; }, 700);
 }
 
 function float(sideId, text, cls) {
@@ -213,8 +244,11 @@ function hooks() {
       B.log.push(`${esc(s.name)} joue <b>${esc(c.name)}</b>.`);
       const played = document.getElementById('played');
       if (played) { played.innerHTML = cardHTML(inst.id); played.className = 'played show'; }
+      const legend = c.rarity === 'L';
+      setActor(s, legend || isOffensive(c) ? 'angry' : 'smug');
+      if (legend) await cutin(s, c);
+      await shout(legend ? 'PRENDS ÇA !' : isOffensive(c) ? 'OBJECTION !' : 'UN INSTANT !');
       setActor(s, 'smug');
-      await shout(c.rarity === 'L' ? 'PRENDS ÇA !' : isOffensive(c) ? 'OBJECTION !' : 'UN INSTANT !');
       await say(s, fillQuote(c.quote, B.topic, s.pour), { expr: 'smug' });
       if (played) played.className = 'played';
     },
@@ -224,6 +258,7 @@ function hooks() {
       if (rest > 0) {
         float(tgt.id, `+${rest} 😩`, 'dmg');
         setActor(tgt, 'hurt');
+        onomatopoeia(rest);
         const st = document.getElementById('stage');
         st?.classList.remove('flash'); void st?.offsetWidth; st?.classList.add('flash', 'shake');
         sfx.hit();
@@ -276,7 +311,7 @@ function hudHTML(s) {
     ...s.postures.map(p => `<span class="badge good" title="${esc(p.name)} : ${p.n} par tour, ${p.turns} tour(s)">${CARD[p.id].art} ${p.n}×${p.turns}</span>`),
   ].join('');
   const pips = Array.from({ length: Math.max(s.maxMana, s.mana) }, (_, i) => `<i class="${i < s.mana ? 'on' : ''}"></i>`).join('');
-  return `<div class="hud-portrait">${portrait(isP ? 'player' : B.opp.portrait, s.reno >= 15 ? 'hurt' : 'normal')}</div>
+  return `<div class="hud-portrait">${portrait(isP ? avatarId() : B.opp.portrait, s.reno >= 15 ? 'hurt' : 'normal')}</div>
     <div class="hud-info">
       <div class="hud-name"><b>${esc(s.name)}</b><small>« ${esc(stance)} »</small></div>
       <div class="gauge ${pct >= 75 ? 'danger' : ''}" title="Renoncement : à ${MAX_RENO}, on concède le débat"><i style="width:${pct}%"></i><span>Renoncement ${s.reno}/${MAX_RENO}</span></div>
@@ -357,12 +392,12 @@ async function startPlayerTurn() {
 
 async function intro() {
   const { e, P, O, opp, topic } = B;
-  await say('mod', `Bienvenue dans « Le Débat de la Mauvaise Foi ». Sujet du jour : ${topic.question}`);
+  await say('mod', `Bienvenue dans « Le Débat de la Mauvaise Foi » ! Je suis Voltaire, votre modérateur. Sujet du jour : ${topic.question}`);
   await say(O, opp.intro);
   await say(O, `Je soutiens que ${O.pour ? topic.pour : topic.contre}. C'est une évidence.`, { expr: 'smug' });
   await say(P, `Et moi, je soutiens que ${P.pour ? topic.pour : topic.contre}. Je n'en démordrai pas.`);
   const first = Math.random() < 0.5 ? P : O;
-  await say('mod', `Je rappelle que le but est d'échanger sereinement. (Rires dans la salle.) ${first === P ? 'Vous' : opp.name} ouvre${first === P ? 'z' : ''} le débat.`);
+  await say('mod', `« Je ne suis pas d'accord avec ce que vous direz, mais je me battrai pour que vous ayez le droit de le dire. » (Je n'ai jamais écrit ça, mais ça fait bien.) ${first === P ? P.name : opp.name} ouvre le débat !`);
   await e.setup(first);
   if (first === P) await startPlayerTurn();
   else {

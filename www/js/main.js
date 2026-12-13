@@ -3,8 +3,9 @@ import { state, save, reset } from './state.js';
 import { app, modal, toast } from './ui.js';
 import { renderShop } from './shop.js';
 import { renderCollection } from './collection.js';
-import { renderDebateSelect, battleActive, confirmQuit } from './battle.js';
-import { portrait } from './portraits.js';
+import { renderDebateSelect, battleActive, confirmQuit, avatarId } from './battle.js';
+import { portrait, PHILOSOPHERS } from './portraits.js';
+import { AVATARS, OPPONENTS } from './data/opponents.js';
 import { esc } from './cardview.js';
 import { CARDS } from './data/cards.js';
 
@@ -13,11 +14,12 @@ function renderHome() {
   app().innerHTML = `<main class="home">
     <div class="home-hero">
       <div class="hero-portraits">
-        <div class="hp left">${portrait('player', 'smug')}</div>
+        <div class="hp left" id="avatar" title="Changer de philosophe">${portrait(avatarId(), 'smug')}</div>
         <div class="vs">VS</div>
-        <div class="hp right">${portrait('schopenhauer', 'angry')}</div>
+        <div class="hp right">${portrait(nextOpp(), 'angry')}</div>
       </div>
       <h1 class="logo">SOPHISME<span>!?</span></h1>
+      <p class="you">Vous incarnez <b>${esc(PHILOSOPHERS[avatarId()])}</b></p>
       <p class="tagline">Le jeu de cartes à collectionner de la mauvaise foi.<br><small>Personne n'a jamais été convaincu. Mais certains ont renoncé.</small></p>
     </div>
     <nav class="home-menu">
@@ -32,24 +34,37 @@ function renderHome() {
       <span>🏆 ${state.stats.wins}/${state.stats.debates} débats gagnés</span>
     </div>
     <div class="home-foot">
-      <button class="btn-text" id="rename">✏️ ${esc(state.name)}</button>
+      <button class="btn-text" id="rename">🎭 Changer de philosophe</button>
       <button class="btn-text" id="mute">${state.muted ? '🔇 Son coupé' : '🔊 Son activé'}</button>
       <button class="btn-text" id="reset">🗑️ Réinitialiser</button>
     </div>
   </main>`;
   document.getElementById('mute').onclick = () => { state.muted = !state.muted; save(); renderHome(); };
-  document.getElementById('rename').onclick = async () => {
-    const p = modal(`<h2>Votre nom de débatteur</h2><input id="name-in" maxlength="24" value="${esc(state.name)}">`,
-      [{ label: 'Annuler', value: null }, { label: 'Valider', cls: 'primary', value: 'ok' }]);
-    const input = document.getElementById('name-in');
-    input.focus(); input.select();
-    const v = await p;
-    if (v && input.value.trim()) { state.name = input.value.trim(); save(); renderHome(); }
-  };
+  document.getElementById('rename').onclick = chooseAvatar;
+  document.getElementById('avatar').onclick = chooseAvatar;
   document.getElementById('reset').onclick = async () => {
     if (await modal('<p>Tout effacer ? Collection, deck, crédits… Comme un philosophe qui découvre le doute méthodique.</p>',
       [{ label: 'Annuler', value: false }, { label: 'Tout effacer', cls: 'danger', value: true }])) { reset(); renderHome(); toast('Table rase. Descartes serait fier.'); }
   };
+}
+
+function nextOpp() {
+  const o = OPPONENTS.find(o => !state.beaten[o.id] && o.portrait !== avatarId()) || OPPONENTS[OPPONENTS.length - 1];
+  return o.portrait;
+}
+
+async function chooseAvatar() {
+  const p = modal(`<h2>Choisissez votre philosophe</h2><p class="small">Battez un philosophe pour pouvoir l'incarner.</p>
+    <div class="avatars">${AVATARS.map(a => {
+      const ok = !a.unlock || state.beaten[a.unlock];
+      return `<button class="avatar ${a.id === avatarId() ? 'on' : ''}" data-a="${a.id}" ${ok ? '' : 'disabled'}>
+        <div class="av-img">${portrait(a.id, a.id === avatarId() ? 'smug' : 'normal')}</div>
+        <b>${ok ? esc(PHILOSOPHERS[a.id]) : '???'}</b><small>${ok ? esc(a.motto) : 'À vaincre en débat'}</small></button>`;
+    }).join('')}</div>`, [], { cls: 'wide' });
+  const wrap = document.querySelector('.modal-wrap:last-child');
+  wrap.querySelectorAll('.avatar:not(:disabled)').forEach(b => b.onclick = () => wrap._close(b.dataset.a));
+  const v = await p;
+  if (v) { state.avatar = v; save(); renderHome(); toast(`Vous incarnez désormais ${esc(PHILOSOPHERS[v])}.`); }
 }
 
 function renderHowto() {
@@ -67,7 +82,7 @@ function renderHowto() {
       <li><b>À court d'arguments</b> : piocher dans un deck vide fait monter votre Renoncement, de plus en plus.</li>
     </ul></section>
     <section><h2>🛒 Collection</h2><p>Gagnez des <b>Crédits de Crédibilité</b> 🪙 en débattant, puis dépensez-les au <b>Sophistore</b> pour acheter des boosters. Construisez un deck de 20 cartes (2 exemplaires max, 1 pour les légendaires). Battre certains adversaires pour la première fois débloque leur carte signature.</p></section>
-    <section><h2>📖 Avertissement</h2><p>Toutes les techniques de ce jeu sont des <b>sophismes</b> : des raisonnements fallacieux. Les reconnaître, c'est s'en protéger. Les utiliser dans la vraie vie, c'est devenir Tonton Gérard.</p></section>
+    <section><h2>📖 Avertissement</h2><p>Toutes les techniques de ce jeu sont des <b>sophismes</b> : des raisonnements fallacieux. Les reconnaître, c'est s'en protéger. Les utiliser dans la vraie vie, c'est devenir Schopenhauer (le caniche en moins).</p></section>
   </main>`;
 }
 

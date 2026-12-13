@@ -47,7 +47,7 @@ export function renderCollection() {
     <aside class="deck-panel">
       <h2>Votre deck <span class="${state.deck.length === DECK_SIZE ? 'ok' : 'ko'}">${state.deck.length}/${DECK_SIZE}</span></h2>
       <div class="curve">${curve.map((n, i) => `<div><i style="height:${(n / cmax) * 100}%"></i><small>${i === 7 ? '7+' : i}</small></div>`).join('')}</div>
-      <ul class="deck-list">${deckRows || '<li class="empty">Deck vide. Même Tonton Gérard a plus d\'arguments.</li>'}</ul>
+      <ul class="deck-list">${deckRows || '<li class="empty">Deck vide. Même Diogène a plus d\'arguments, et il vit dans un tonneau.</li>'}</ul>
       <div class="deck-actions">
         <button class="btn small" id="auto">Remplissage auto</button>
         <button class="btn small" id="clear">Vider</button>
