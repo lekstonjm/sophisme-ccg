@@ -2,14 +2,44 @@
 // Chaque carte : id, name, cost, rarity, family, art (emoji), ops (effets), def (définition), quote (réplique, avec variables).
 // Variables des répliques : {sujet} {these} {antithese} {autorite} {peur} {tradition} {travers} {diversion}
 
+// Les cinq grandes techniques de mauvaise foi (+ les philosophes, hors cycle).
+// role : l'effet dominant de la famille ; motto : son principe.
 export const FAMILIES = {
-  perso:   { label: 'Attaque personnelle', icon: '🎯', color: '#d6453d' },
-  diversion: { label: 'Diversion', icon: '🐟', color: '#2f7fd1' },
-  autorite: { label: 'Autorité', icon: '🎓', color: '#d19b2f' },
-  logique: { label: 'Logique tordue', icon: '🌀', color: '#8a4fd1' },
-  emotion: { label: 'Émotion', icon: '💥', color: '#e0782b' },
-  philo:   { label: 'Philosophe', icon: '🏛️', color: '#1f9e7a' },
+  perso:   { label: 'Discréditer', icon: '🎯', color: '#d6453d', role: 'Frapper', motto: "Attaquer la personne, pas l'idée.", roleText: 'Gros dégâts directs, quitte à se salir les mains.' },
+  diversion: { label: 'Détourner', icon: '🐟', color: '#2f7fd1', role: 'Désorganiser', motto: 'Changer de sujet ou de terrain.', roleText: "Faire défausser, perdre le fil (meule de la bibliothèque), voler, bâillonner." },
+  autorite: { label: "S'abriter", icon: '🎓', color: '#d19b2f', role: 'Se protéger', motto: 'Se cacher derrière plus grand que soi.', roleText: "Aplomb, soin, aller chercher la bonne référence dans la bibliothèque." },
+  logique: { label: 'Embrouiller', icon: '🌀', color: '#8a4fd1', role: 'Piocher', motto: "Donner l'apparence d'un raisonnement.", roleText: 'Piocher, trier sa bibliothèque, réduire les coûts, renvoyer les attaques.' },
+  emotion: { label: 'Émouvoir', icon: '💥', color: '#e0782b', role: 'Faire monter la pression', motto: 'Remplacer la raison par la tripe.', roleText: 'Postures qui frappent tour après tour, bonus, escalade et coups risqués.' },
+  philo:   { label: 'Philosophe', icon: '🏛️', color: '#1f9e7a', role: 'Tout', motto: 'Hors du cycle : les maîtres mélangent toutes les techniques.', roleText: 'Effets multiples et puissants.' },
 };
+
+// La roue : chaque technique en bat une autre (Riposte).
+export const BEATS = { emotion: 'logique', logique: 'autorite', autorite: 'perso', perso: 'diversion', diversion: 'emotion' };
+export const BEATEN_BY = Object.fromEntries(Object.entries(BEATS).map(([a, b]) => [b, a]));
+export const CYCLE = ['emotion', 'logique', 'autorite', 'perso', 'diversion'];
+export const RIPOSTE_BONUS = 2;
+export const BEATS_WHY = {
+  emotion: "« Tes syllogismes, dis-les aux familles des victimes. »",
+  logique: "« Quelles études ? Prouve-le. »",
+  autorite: "« Ce n'est pas moi qui le dis, c'est le prix Nobel. »",
+  perso: "« Tu changes de sujet parce que tu sais que tu as tort. »",
+  diversion: "« Très touchant. Et sinon, la météo ? »",
+};
+
+// Les figures : deux techniques complémentaires jouées dans le même tour.
+export const FIGURES = [
+  { id: 'alarmisme', name: 'Alarmisme', fams: ['emotion', 'autorite'], ex: '« Les experts sont terrifiés. »',
+    ops: [{ op: 'tax', n: 1 }, { op: 'dmg', n: 1 }], text: 'Panique : 1 dégât, et les cartes adverses coûtent +1 au prochain tour.' },
+  { id: 'bucher', name: 'Bûcher médiatique', fams: ['emotion', 'perso'], ex: "L'indignation générale contre une seule personne.",
+    ops: [{ op: 'dmg', n: 1 }, { op: 'discard', n: 1 }], text: "1 dégât et l'adversaire défausse une carte." },
+  { id: 'proces', name: "Procès d'intention", fams: ['logique', 'perso'], ex: "« Si tu penses ça, c'est que tu es… »",
+    ops: [{ op: 'breach' }, { op: 'dmg', n: 1 }], text: "L'Aplomb adverse s'effondre, puis 1 dégât." },
+  { id: 'enfumage', name: 'Enfumage', fams: ['logique', 'diversion'], ex: 'Plus personne ne sait de quoi on parle.',
+    ops: [{ op: 'draw', n: 1 }, { op: 'mill', n: 1 }], text: "Vous piochez 1 carte, l'adversaire en perd 1 de sa bibliothèque." },
+  { id: 'langue_bois', name: 'Langue de bois', fams: ['autorite', 'diversion'], ex: 'Le communiqué officiel qui ne dit rien.',
+    ops: [{ op: 'shield', n: 2 }, { op: 'heal', n: 1 }], text: '+2 Aplomb et −1 Renoncement.' },
+];
+export const figureFor = (a, b) => FIGURES.find(f => f.fams.includes(a) && f.fams.includes(b) && a !== b) || null;
 
 export const RARITIES = {
   C:  { label: 'Commune', weight: 70, sell: 5, max: 2 },
@@ -19,7 +49,7 @@ export const RARITIES = {
 };
 
 export const CARDS = [
-  // ---------- Attaque personnelle ----------
+  // ---------- Discréditer (Frapper) ----------
   { id: 'ad_hominem', name: 'Ad Hominem', cost: 2, rarity: 'C', family: 'perso', art: '👉',
     ops: [{ op: 'dmg', n: 3 }],
     def: "Attaquer la personne plutôt que l'argument. Efficace, économique, indémodable.",
@@ -45,9 +75,9 @@ export const CARDS = [
     def: "Le point Godwin. Le débat est terminé, mais personne ne sait vraiment qui a gagné.",
     quote: "Vous savez qui d'autre avait un avis tranché sur {sujet} ? …Exactement." },
 
-  // ---------- Diversion ----------
+  // ---------- Détourner (Désorganiser) ----------
   { id: 'hareng', name: 'Hareng rouge', cost: 1, rarity: 'C', family: 'diversion', art: '🐟',
-    ops: [{ op: 'shield', n: 2 }, { op: 'draw', n: 1 }],
+    ops: [{ op: 'mill', n: 1 }, { op: 'shield', n: 2 }],
     def: "Détourner l'attention vers un sujet sans rapport. Ça sent le poisson.",
     quote: "Oui, oui, {sujet}… Mais parlons plutôt de {diversion}. Hein ? Voilà." },
   { id: 'paille', name: 'Homme de paille', cost: 2, rarity: 'C', family: 'diversion', art: '🌾',
@@ -55,29 +85,29 @@ export const CARDS = [
     def: "Caricaturer la position adverse pour mieux la démolir. Pratique : l'épouvantail ne répond jamais.",
     quote: "Donc si je comprends bien, tu veux qu'on brûle tous ceux qui pensent que {these} ?!" },
   { id: 'noyer', name: 'Noyer le poisson', cost: 2, rarity: 'C', family: 'diversion', art: '🌊',
-    ops: [{ op: 'draw', n: 2 }],
+    ops: [{ op: 'mill', n: 2 }, { op: 'draw', n: 1 }],
     def: "Répondre longuement sans jamais répondre. Un art.",
     quote: "C'est complexe, {sujet}. Il faut nuancer, contextualiser, mettre en perspective… et puis il est tard." },
   { id: 'whatabout', name: 'Whataboutisme', cost: 2, rarity: 'PC', family: 'diversion', art: '🙄',
-    ops: [{ op: 'shield', n: 3 }, { op: 'dmg', n: 1 }],
+    ops: [{ op: 'discard', n: 1 }, { op: 'dmg', n: 1 }],
     def: "« Et ça, alors ? » La meilleure défense, c'est de changer de sujet.",
     quote: "Ah, {sujet} te pose problème ? Et {diversion}, on en parle ?" },
   { id: 'poteaux', name: 'Déplacer les poteaux', cost: 3, rarity: 'PC', family: 'diversion', art: '🥅',
-    ops: [{ op: 'heal', n: 3 }, { op: 'draw', n: 1 }],
+    ops: [{ op: 'mill', n: 1 }, { op: 'tax', n: 1 }, { op: 'heal', n: 1 }],
     def: "Exiger toujours plus de preuves dès qu'on vous en fournit.",
     quote: "D'accord, mais tant que tu n'as pas une étude sur cinquante ans en double aveugle sur {sujet}, ça ne prouve rien." },
   { id: 'motte', name: 'Motte castrale', cost: 3, rarity: 'R', family: 'diversion', art: '🏰',
-    ops: [{ op: 'shield', n: 4 }, { op: 'buff', n: 2 }],
+    ops: [{ op: 'shield', n: 3 }, { op: 'mill', n: 2 }],
     def: "Défendre une thèse audacieuse, puis se replier sur une banalité inattaquable dès qu'on est contesté.",
     quote: "Je n'ai jamais dit que {these}. J'ai juste dit que {sujet}, c'est… un sujet. Indiscutable." },
 
-  // ---------- Autorité ----------
+  // ---------- S'abriter (Se protéger) ----------
   { id: 'autorite', name: "Argument d'autorité", cost: 2, rarity: 'C', family: 'autorite', art: '🎓',
-    ops: [{ op: 'dmg', n: 3 }],
+    ops: [{ op: 'dmg', n: 2 }, { op: 'shield', n: 2 }],
     def: "Ad verecundiam : c'est vrai parce que quelqu'un d'important l'a dit.",
     quote: "{autorite} l'a dit. Tu te crois plus malin que {autorite}, peut-être ?" },
   { id: 'populum', name: 'Ad populum', cost: 3, rarity: 'C', family: 'autorite', art: '👥',
-    ops: [{ op: 'dmg', n: 4 }],
+    ops: [{ op: 'dmg', n: 2 }, { op: 'shield', n: 3 }],
     def: "C'est vrai parce que beaucoup de gens le pensent. Les lemmings approuvent.",
     quote: "Des millions de gens pensent que {these}. Ils ne peuvent pas TOUS avoir tort." },
   { id: 'tradition', name: 'Appel à la tradition', cost: 2, rarity: 'C', family: 'autorite', art: '🏺',
@@ -93,7 +123,7 @@ export const CARDS = [
     def: "C'est bien parce que c'est nouveau. Disruptif. Agile. Web 4.0.",
     quote: "Penser que {antithese}, c'est tellement 2019. Moi je suis disruptif." },
   { id: 'etudes', name: '« Des études montrent »', cost: 3, rarity: 'PC', family: 'autorite', art: '📊',
-    ops: [{ op: 'dmg', n: 3 }, { op: 'draw', n: 1 }],
+    ops: [{ op: 'tutor' }, { op: 'shield', n: 2 }],
     def: "Citer des études qu'on n'a jamais lues. Ni personne d'ailleurs.",
     quote: "Des études montrent que {these}. Lesquelles ? Des études. Scientifiques." },
   { id: 'faux_expert', name: 'Le faux expert', cost: 4, rarity: 'R', family: 'autorite', art: '🥼',
@@ -101,13 +131,13 @@ export const CARDS = [
     def: "Invoquer un expert… d'un tout autre domaine. Un dentiste en astrophysique, par exemple.",
     quote: "Mon ostéopathe, qui est aussi coach en crypto, est formel : {these}." },
 
-  // ---------- Logique tordue ----------
+  // ---------- Embrouiller (Piocher) ----------
   { id: 'post_hoc', name: 'Post hoc ergo propter hoc', cost: 1, rarity: 'C', family: 'logique', art: '🐓',
-    ops: [{ op: 'dmg', n: 2 }],
+    ops: [{ op: 'dmg', n: 1 }, { op: 'draw', n: 1 }],
     def: "Après ceci, donc à cause de ceci. Le coq chante, le soleil se lève : le coq est donc très puissant.",
     quote: "Depuis qu'on parle de {sujet}, il pleut tous les week-ends. Coïncidence ? Je ne crois pas." },
   { id: 'faux_dilemme', name: 'Faux dilemme', cost: 2, rarity: 'C', family: 'logique', art: '⚖️',
-    ops: [{ op: 'dmg', n: 2 }, { op: 'discard', n: 1 }],
+    ops: [{ op: 'dmg', n: 2 }, { op: 'draw', n: 1 }],
     def: "Réduire le monde à deux options, dont une est horrible.",
     quote: "Soit tu admets que {these}, soit tu veux que {peur}. Choisis." },
   { id: 'generalisation', name: 'Généralisation hâtive', cost: 2, rarity: 'C', family: 'logique', art: '🔭',
@@ -115,10 +145,10 @@ export const CARDS = [
     def: "Un cas, donc tous les cas. Mon oncle fume et il a 90 ans.",
     quote: "Mon voisin pense que {antithese} et il a perdu ses clés hier. Tous les mêmes." },
   { id: 'juste_milieu', name: 'Sophisme du juste milieu', cost: 1, rarity: 'C', family: 'logique', art: '🤷',
-    ops: [{ op: 'heal', n: 2 }],
+    ops: [{ op: 'heal', n: 1 }, { op: 'draw', n: 1 }],
     def: "La vérité est forcément entre les deux. Entre 2+2=4 et 2+2=6, il y a 5.",
     quote: "La vérité est sûrement quelque part entre « {these} » et « {antithese} ». Moi je dis ça, je dis rien." },
-  { id: 'pente', name: 'Pente glissante', cost: 3, rarity: 'PC', family: 'logique', art: '🛷',
+  { id: 'pente', name: 'Pente glissante', cost: 3, rarity: 'PC', family: 'emotion', art: '🛷',
     ops: [{ op: 'dot', n: 2, turns: 3 }],
     def: "Une petite étape mènera inévitablement à la catastrophe. Inévitablement.",
     quote: "Aujourd'hui {sujet}, demain {peur}, et après-demain l'effondrement de la civilisation." },
@@ -127,7 +157,7 @@ export const CARDS = [
     def: "La conclusion est dans la prémisse, qui est dans la conclusion, qui est dans…",
     quote: "J'ai raison parce que {these}. Et {these} parce que j'ai raison." },
   { id: 'ecossais', name: 'Aucun vrai Écossais', cost: 2, rarity: 'PC', family: 'logique', art: '🏴',
-    ops: [{ op: 'shield', n: 2 }, { op: 'dmg', n: 2 }],
+    ops: [{ op: 'dmg', n: 2 }, { op: 'discount', n: 1 }],
     def: "Exclure de la catégorie tout contre-exemple gênant.",
     quote: "Aucun VRAI connaisseur de {sujet} ne penserait que {antithese}." },
   { id: 'ignorance', name: "Appel à l'ignorance", cost: 3, rarity: 'PC', family: 'logique', art: '❓',
@@ -135,13 +165,13 @@ export const CARDS = [
     def: "Ce n'est pas prouvé faux, donc c'est vrai. Imparable.",
     quote: "Prouve-moi qu'il est faux que {these}. Tu ne peux pas ? Voilà." },
 
-  // ---------- Émotion ----------
+  // ---------- Émouvoir (Faire monter la pression) ----------
   { id: 'peur', name: 'Appel à la peur', cost: 3, rarity: 'C', family: 'emotion', art: '😱',
-    ops: [{ op: 'dmg', n: 4 }],
+    ops: [{ op: 'dmg', n: 2 }, { op: 'dot', n: 1, turns: 3 }],
     def: "Faire peur plutôt que convaincre. Plus rapide.",
     quote: "Si on accepte que {antithese}, bientôt {peur}. Tu veux ça pour tes enfants ?" },
   { id: 'pitie', name: 'Appel à la pitié', cost: 2, rarity: 'C', family: 'emotion', art: '🥺',
-    ops: [{ op: 'heal', n: 3 }],
+    ops: [{ op: 'heal', n: 2 }, { op: 'buff', n: 2 }],
     def: "Émouvoir pour éviter d'argumenter. Mouchoirs fournis.",
     quote: "J'ai eu une enfance difficile, tu sais. Et {sujet}, c'est tout ce qui me reste." },
   { id: 'ridicule', name: 'Appel au ridicule', cost: 2, rarity: 'PC', family: 'emotion', art: '🤡',
@@ -153,14 +183,14 @@ export const CARDS = [
     def: "Répéter jusqu'à ce que l'autre abandonne. Ou meure d'ennui.",
     quote: "{these}. Je répète : {these}. Je ré-pè-te : {these}." },
   { id: 'consequences', name: 'Appel aux conséquences', cost: 4, rarity: 'PC', family: 'emotion', art: '💔',
-    ops: [{ op: 'dmg', n: 5 }],
+    ops: [{ op: 'dmg', n: 3 }, { op: 'dot', n: 2, turns: 2 }],
     def: "Si c'était vrai, ce serait trop triste. Donc c'est faux.",
     quote: "Si vraiment {antithese}, ce serait terrible. Donc ce n'est pas vrai. Logique." },
   { id: 'gish', name: 'Gish Gallop', cost: 5, rarity: 'R', family: 'emotion', art: '🐎',
     ops: [{ op: 'hits', n: 1, times: 5 }, { op: 'discard', n: 1 }],
     def: "Noyer l'adversaire sous un torrent d'arguments faibles. Il faut dix fois plus de temps pour les réfuter.",
     quote: "Premièrement {these}, deuxièmement {diversion}, troisièmement {autorite}, quatrièmement — ne m'interromps pas — quarantièmement…" },
-  { id: 'question_piege', name: 'Question piège', cost: 3, rarity: 'R', family: 'emotion', art: '🪤',
+  { id: 'question_piege', name: 'Question piège', cost: 3, rarity: 'R', family: 'diversion', art: '🪤',
     ops: [{ op: 'discard', n: 2 }, { op: 'dmg', n: 1 }],
     def: "Plurium interrogationum : une question qui présuppose la culpabilité.",
     quote: "As-tu enfin arrêté de raconter n'importe quoi sur {sujet} ? Oui ou non ?" },
@@ -220,7 +250,7 @@ export const CARDS = [
     def: "Une phrase toute faite, répétée à l'identique sur tous les plateaux. Recyclable à l'infini.",
     quote: "Je le redis avec force et détermination : {these}. Notez-le bien, je le redirai." },
   { id: 'disque_raye', name: 'Disque rayé', cost: 3, rarity: 'R', family: 'emotion', art: '💿',
-    ops: [{ op: 'shield', n: 2 }, { op: 'retain', n: 2 }],
+    ops: [{ op: 'buff', n: 2 }, { op: 'retain', n: 2 }],
     def: "Effet de vérité illusoire : à force d'être répété, un argument finit par sembler vrai.",
     quote: "{these}. Je l'ai déjà dit ? Je le redis. À force, ça deviendra vrai." },
   { id: 'charge_preuve', name: 'Renverser la charge de la preuve', cost: 2, rarity: 'PC', family: 'logique', art: '🔄',
@@ -321,6 +351,8 @@ export function describeOp(o) {
     case 'echo': return `Rejoue les effets de votre carte précédente.`;
     case 'silence': return `L'adversaire ne pioche pas au prochain tour.`;
     case 'cleanse': return `Annule Aplomb, bonus et postures adverses.`;
+    case 'mill': return `<b>Meule ${o.n}</b> : l'adversaire perd le fil (${o.n} ${plural(o.n, 'carte')} de sa bibliothèque à la défausse).`;
+    case 'breach': return `L'Aplomb adverse s'effondre.`;
     case 'counter': return `<b>Culpabilité</b> : la prochaine carte adverse voit ses effets <b>retournés</b> contre son auteur.`;
     case 'gag': return `<b>Bâillon</b> : l'adversaire ne peut <b>rien jouer</b> à son prochain tour.`;
     case 'recycle': return `Votre prochaine carte ${FAMILIES[o.family].label} retourne dans votre bibliothèque après usage.`;
@@ -337,7 +369,7 @@ export const isOffensive = card => card.ops.some(o => ['dmg', 'hits', 'handDmg',
 
 export const STARTER_DECK = [
   'ad_hominem', 'ad_hominem', 'genetique', 'genetique', 'hareng', 'hareng',
-  'paille', 'paille', 'noyer', 'noyer', 'autorite', 'autorite',
+  'paille', 'paille', 'surenchere', 'surenchere', 'autorite', 'autorite',
   'tradition', 'tradition', 'post_hoc', 'post_hoc', 'peur', 'peur',
   'juste_milieu', 'juste_milieu',
 ];

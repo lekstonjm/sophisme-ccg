@@ -75,19 +75,38 @@ async function duel(pHand, oHand) {
   await e.play(o, o.hand.find(c => c.id === 'bobard'));
   assert(!o.grave.some(c => c.id === 'bobard'));
 }
+{ // Riposte : Détourner (🐟) bat Émouvoir (💥) => +2
+  const { e, p, o } = await duel(['paille'], ['peur']);
+  o.lastCardFamily = 'emotion';
+  await e.play(p, p.hand[0]);
+  assert.equal(o.reno, 3 + 2); assert.equal(o.lastCardFamily, null);
+}
+{ // Figure : Discréditer + Émouvoir = Bûcher médiatique (1 dégât + défausse)
+  const { e, p, o } = await duel(['ad_hominem', 'surenchere'], ['hareng', 'hareng']);
+  await e.play(p, p.hand[0]);
+  await e.play(p, p.hand[0]);
+  assert.deepEqual(p.figuresThisTurn, ['bucher']);
+  assert.equal(o.hand.length, 1);
+  assert.equal(o.reno, 3 + 5 + 1);
+}
+{ // Meule
+  const { e, p, o } = await duel(['noyer'], []);
+  await e.play(p, p.hand[0]);
+  assert.equal(o.deck.length, 8); assert.equal(o.grave.length, 2);
+}
 console.log('effets : OK');
 
-async function game(deckA, deckB, shield = 0) {
+async function game(deckA, deckB, shield = 0, edge = 0, noise = 1) {
   const p = makeSide({ id: 'p', name: 'A', deckIds: deckA, pour: true, ai: true });
   const o = makeSide({ id: 'o', name: 'B', deckIds: deckB, pour: false, ai: true });
-  o.shield = shield;
+  o.shield = shield; o.maxMana = edge;
   const e = new Engine(p, o);
   const first = Math.random() < 0.5 ? p : o;
   await e.setup(first);
   let s = first, turns = 0;
   while (!e.over && turns < 200) {
     await e.beginTurn(s);
-    await aiTurn(e, s, 1);
+    await aiTurn(e, s, s === o ? noise : 1);
     await e.endTurn(s);
     s = e.foe(s); turns++;
   }
@@ -96,9 +115,9 @@ async function game(deckA, deckB, shield = 0) {
 }
 
 const N = Number(process.env.N || 200);
-for (const { id: name, deck, shield } of OPPONENTS) {
+for (const { id: name, deck, shield, edge, noise } of OPPONENTS) {
   let w = 0, t = 0;
-  for (let i = 0; i < N; i++) { const r = await game(STARTER_DECK, deck, shield); if (r.winner === 'A') w++; t += r.turns; }
+  for (let i = 0; i < N; i++) { const r = await game(STARTER_DECK, deck, shield, edge, noise); if (r.winner === 'A') w++; t += r.turns; }
   console.log(`starter vs ${name.padEnd(13)} : ${(100 * w / N).toFixed(0).padStart(3)}% victoires, ${(t / N).toFixed(1)} demi-tours`);
 }
 console.log('OK');

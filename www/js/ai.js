@@ -1,5 +1,5 @@
 // IA gloutonne : joue la carte la plus « rentable » tant qu'elle a de la Mauvaise foi.
-import { CARD } from './data/cards.js';
+import { CARD, BEATS, RIPOSTE_BONUS, figureFor } from './data/cards.js';
 import { MAX_RENO, HAND_MAX } from './engine.js';
 
 function estimate(e, s, card, depth = 0) {
@@ -37,6 +37,8 @@ function estimate(e, s, card, depth = 0) {
       case 'scry': v += s.deck.length ? 1.8 : 0; break;
       case 'recall': v += s.grave.length > 1 ? 2 : 0; break;
       case 'counter': v += 2.6; break;
+      case 'mill': v += Math.min(o.n, f.deck.length) * (f.deck.length <= 6 ? 1.2 : 0.45); break;
+      case 'breach': v += f.shield; break;
       case 'gag': v += f.gagNext ? 0 : 3 + Math.min(f.maxMana + 1, 10) * 0.5; break;
       case 'recycle': v += 0.8; break;
       case 'bobard': v += Math.min(o.n, HAND_MAX - f.hand.length) * 1.6; break;
@@ -44,7 +46,11 @@ function estimate(e, s, card, depth = 0) {
       case 'cleanse': v += f.shield + f.buff + f.postures.reduce((a, p) => a + p.n * p.turns, 0) * 0.8; break;
     }
   }
-  if (dmg > 0) dmg += s.buff + (s.lastFamily === card.family ? 1 : 0);
+  const riposte = depth === 0 && !card.token && f.lastCardFamily && BEATS[card.family] === f.lastCardFamily;
+  if (dmg > 0) dmg += s.buff + (s.lastFamily === card.family ? 1 : 0) + (riposte ? RIPOSTE_BONUS : 0);
+  else if (riposte) v += RIPOSTE_BONUS * 0.8;
+  if (depth === 0 && card.family !== 'philo' && !card.token
+    && s.familiesThisTurn?.some(g => { const fig = figureFor(card.family, g); return fig && !s.figuresThisTurn.includes(fig.id); })) v += 2.8;
   v += dmg;
   const need = MAX_RENO - f.reno + f.shield;
   if (dmg >= need) v += 1000; // coup de grâce

@@ -456,3 +456,22 @@ cite { display: block; font-size: .85em; color: #666; }
   text-shadow: 6px 6px 0 #c0141c, 12px 12px 0 #111; transform: rotate(-8deg); animation: kopop .5s cubic-bezier(.2, 1.8, .4, 1) both; text-align: center; }
 @keyframes kopop { from { transform: rotate(-8deg) scale(3); opacity: 0 } to { transform: rotate(-8deg) scale(1); opacity: 1 } }
 .float.counter { color: #b35cff; }
+
+/* ----- Roue des techniques ----- */
+.event-banner.figure > div { background: #2b0d3d; color: #fff; border-color: #ff5ad1; box-shadow: 0 0 0 6px #2b0d3d, 8px 10px 0 6px rgba(0,0,0,.35); animation-duration: 1.3s; }
+.event-banner.figure small { color: #ffb3ec; }
+.badge.last { background: #2a2f45; color: #fff; }
+.card.riposte { box-shadow: 0 0 0 3px #ff3b3b, 0 0 14px 4px rgba(255, 59, 59, .7); }
+.card.riposte, .card.figure { border-radius: 10px; }
+.card.riposte::after { content: '⚔️ RIPOSTE'; position: absolute; top: -9px; left: 2px; z-index: 3;
+  background: #ff3b3b; color: #fff; font: 900 .58rem/1 system-ui, sans-serif; padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+.card.figure { box-shadow: 0 0 0 3px #ff5ad1, 0 0 14px 4px rgba(255, 90, 209, .6); }
+.card.figure::before { content: '✨ FIGURE'; position: absolute; top: -9px; right: 2px; z-index: 3;
+  background: #ff5ad1; color: #fff; font: 900 .58rem/1 system-ui, sans-serif; padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+.card.riposte.figure { box-shadow: 0 0 0 3px #ff3b3b, 0 0 0 6px #ff5ad1, 0 0 16px 6px rgba(255, 90, 209, .5); }
+.opp-style { display: block; font-size: .72rem; opacity: .85; margin: 2px 0; }
+.wheel { display: block; width: min(100%, 340px); margin: 8px auto; }
+.fam-roles { list-style: none; padding: 0; margin: 0; }
+.fam-roles li { margin: 6px 0; line-height: 1.35; }
+.fam-roles .ico { display: inline-block; width: 1.7em; height: 1.7em; line-height: 1.7em; text-align: center; border-radius: 50%; margin-right: 4px; }
+.opp-info .opp-style b { display: inline; font-size: inherit; }

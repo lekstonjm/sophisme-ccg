@@ -1,5 +1,5 @@
 // Sélection du débat + écran de combat façon « prétoire ».
-import { CARD, DECK_SIZE, FAMILIES, isOffensive } from './data/cards.js';
+import { CARD, DECK_SIZE, FAMILIES, isOffensive, BEATS, BEATEN_BY, FIGURES, figureFor } from './data/cards.js';
 import { OPPONENTS, OPP } from './data/opponents.js';
 import { TOPICS, fillQuote, cardLine, pickFresh, pick } from './data/topics.js';
 import { SHOUTS, OUCH, MOD_INTRO, MOD_START, MOD_REMARKS, CONCEDE, PASS, HIT_REACTIONS, STANCE_OPP, STANCE_P, EVENT_INTRO, KO, MUTED } from './data/lines.js';
@@ -29,12 +29,20 @@ export function renderDebateSelect() {
         return `<button class="opp ${ok ? '' : 'locked'}" data-o="${o.id}" ${ok ? '' : 'disabled'}>
           <div class="opp-portrait">${ok || self ? portrait(o.portrait, 'smug') : '<span>🔒</span>'}</div>
           <div class="opp-info"><b>${ok || self ? o.name : '???'}</b><small>${ok ? o.title : self ? "C'est vous ! Débattre contre soi-même, c'est de la dialectique hégélienne. Changez d'avatar." : `Battez ${OPPONENTS[i - 1].name} pour débloquer`}</small>
+          ${ok ? `<span class="opp-style">${styleLabel(o.style)}</span>` : ''}
           ${ok ? `<span class="opp-meta">Niveau ${i + 1} · gain ${o.reward} 🪙 ${wins ? `· ${wins} victoire(s)` : ''}${o.unlockCard && !wins ? ` · 🎁 carte « ${CARD[o.unlockCard].name} »` : ''}</span>` : ''}</div>
         </button>`;
       }).join('')}
     </div>
   </main>`;
   app().querySelectorAll('.opp:not(.locked)').forEach(b => b.onclick = () => chooseTopic(b.dataset.o));
+}
+
+function styleLabel(style) {
+  const fig = FIGURES.find(f => f.id === style);
+  if (fig) return `Style : <b>${fig.name}</b> ${fig.fams.map(f => FAMILIES[f].icon).join('')} — contrez avec ${[...new Set(fig.fams.map(f => BEATEN_BY[f]))].map(f => `${FAMILIES[f].icon} ${FAMILIES[f].label}`).join(' et ')}`;
+  if (FAMILIES[style]) return `Style : <b>${FAMILIES[style].label}</b> ${FAMILIES[style].icon} pur — contrez avec ${FAMILIES[BEATEN_BY[style]].icon} ${FAMILIES[BEATEN_BY[style]].label}`;
+  return 'Style : <b>toutes les techniques</b>. Bonne chance.';
 }
 
 async function chooseTopic(oppId) {
@@ -69,6 +77,7 @@ export function startBattle(oppId, topic, pour) {
   const P = makeSide({ id: 'p', name: PHILOSOPHERS[avatarId()], deckIds: state.deck, pour });
   const O = makeSide({ id: 'o', name: opp.name, deckIds: opp.deck, pour: !pour, ai: true });
   O.shield = opp.shield || 0;
+  O.maxMana = opp.edge || 0; // l'expérience : un peu plus de Mauvaise foi d'entrée
   B = { opp, topic, P, O, busy: true, selected: null, log: [], ended: false, caps: {} };
   P.foeId = 'o'; O.foeId = 'p';
   const e = new Engine(P, O, hooks());
@@ -361,6 +370,31 @@ function hooks() {
       el.remove();
       await say('mod', ev.text);
     },
+    riposte: async (s, c, target) => {
+      const fam = FAMILIES[c.family], tf = FAMILIES[target];
+      ticker(`<b>Riposte !</b> ${fam.icon} ${fam.label} bat ${tf.icon} ${tf.label} : ${isOffensive(c) ? '+2 dégâts' : '+2 Aplomb'}.`);
+      float(s.id === 'p' ? 'o' : 'p', `⚔️ RIPOSTE ${fam.icon}>${tf.icon}`, 'combo');
+      await shout(pickFresh('shout:riposte', SHOUTS.riposte));
+    },
+    figure: async (s, fig) => {
+      ticker(`<b>Figure : ${esc(fig.name)} !</b> ${fig.fams.map(f => FAMILIES[f].icon).join(' + ')} — ${esc(fig.text)}`);
+      const st = document.getElementById('stage');
+      const el = document.createElement('div');
+      el.className = 'event-banner figure';
+      el.innerHTML = `<div><small>FIGURE ${fig.fams.map(f => FAMILIES[f].icon).join(' + ')}</small>${esc(fig.name.toUpperCase())} !</div>`;
+      st?.appendChild(el);
+      setActor(s, 'angry');
+      sfx.shout();
+      await sleep(1200);
+      el.remove();
+    },
+    mill: async (s, cards) => {
+      if (!cards.length) { ticker(`${esc(s.name)} n'a plus rien à oublier.`); return; }
+      ticker(`${esc(s.name)} perd le fil : ${cards.map(c => `« ${esc(CARD[c.id].name)} »`).join(', ')} ${cards.length > 1 ? 'partent' : 'part'} aux oubliettes.`);
+      float(s.id, `🌫️ −${cards.length} 📚`, 'discard');
+      renderHud();
+      await sleep(450);
+    },
     chooseTutor: async (s, opts, title = "Bibliothèque : choisissez l'argument à aller chercher") => {
       const uniq = [...new Map(opts.map(o => [o.id, o])).values()];
       const html = `<h2>${esc(title.split(' : ')[0])}</h2><p>${esc(title.split(' : ')[1] || '')}</p><div class="tutor-grid">${uniq.map(o => cardHTML(o.id, { uid: o.uid })).join('')}</div>`;
@@ -389,6 +423,10 @@ function explainSide(s) {
   if (s.buff) rows.push(`<dt>💪 +${s.buff}</dt><dd>Son prochain sophisme offensif inflige ${s.buff} de plus.</dd>`);
   if (s.retain) rows.push(`<dt>♻️ ${s.retain}</dt><dd>${s.retain > 1 ? `Ses ${s.retain} prochains sophismes reviendront` : 'Son prochain sophisme reviendra'} en main après usage.</dd>`);
   if (s.reflect) rows.push(`<dt>🔄 Charge de la preuve</dt><dd>La prochaine attaque reçue sera renvoyée.</dd>`);
+  if (s.lastCardFamily && BEATEN_BY[s.lastCardFamily]) {
+    const lf = FAMILIES[s.lastCardFamily], bf = FAMILIES[BEATEN_BY[s.lastCardFamily]];
+    rows.push(`<dt>${lf.icon}→${bf.icon} Dernière technique : ${lf.label}</dt><dd>Répondez avec une carte ${bf.icon} ${bf.label} pour une <b>Riposte</b> (+2 dégâts, ou +2 Aplomb si la carte n'attaque pas).</dd>`);
+  }
   if (s.counter) rows.push(`<dt>😔 Culpabilité</dt><dd>Le prochain argument de l'adversaire sera retourné contre lui.</dd>`);
   if (s.gagNext) rows.push(`<dt>🔇 Bâillon</dt><dd>Ne pourra rien jouer à son prochain tour.</dd>`);
   if (s.muted) rows.push(`<dt>🔇 Bâillon</dt><dd>Ne peut rien jouer ce tour-ci.</dd>`);
@@ -416,7 +454,8 @@ function hudHTML(s) {
     s.reflect ? `<span class="badge good" title="Prochaine attaque renvoyée">🔄</span>` : '',
     s.counter ? `<span class="badge good" title="Culpabilité : le prochain argument adverse sera retourné">😔${s.counter > 1 ? ` ${s.counter}` : ''}</span>` : '',
     s.gagNext || s.muted ? `<span class="badge bad" title="Bâillonné : ne peut rien jouer${s.muted ? ' ce tour-ci' : ' au prochain tour'}">🔇</span>` : '',
-    s.recycle ? `<span class="badge good" title="Prochaine carte d'Autorité recyclée dans la bibliothèque">🗃️</span>` : '',
+    s.recycle ? `<span class="badge good" title="Prochaine carte S'abriter 🎓 recyclée dans la bibliothèque">🗃️</span>` : '',
+    s.lastCardFamily && FAMILIES[s.lastCardFamily] && BEATEN_BY[s.lastCardFamily] ? `<span class="badge last" title="Dernière technique : ${FAMILIES[s.lastCardFamily].label}. Battue par ${FAMILIES[BEATEN_BY[s.lastCardFamily]].label}">${FAMILIES[s.lastCardFamily].icon}→${FAMILIES[BEATEN_BY[s.lastCardFamily]].icon}</span>` : '',
     rumors(s) ? `<span class="badge bad" title="Bobards en main : +1 Renoncement par tour chacun">🗞️ ${rumors(s)}</span>` : '',
     ...s.postures.map(p => `<span class="badge good" title="${esc(p.name)} : ${p.n} par tour, ${p.turns} tour(s)">${CARD[p.id].art} ${p.n}×${p.turns}</span>`),
   ].join('');
@@ -455,7 +494,10 @@ function renderHand() {
   const myTurn = e.current === P && !B.busy && !e.over;
   h.innerHTML = P.hand.map(inst => {
     const can = myTurn && e.canPlay(P, inst);
-    return cardHTML(inst.id, { cost: e.cost(P, inst), uid: inst.uid, extraClass: `${can ? 'playable' : 'unplayable'} ${B.selected === inst.uid ? 'selected' : ''}` });
+    const c = CARD[inst.id];
+    const rip = !c.token && B.O.lastCardFamily && BEATS[c.family] === B.O.lastCardFamily;
+    const fig = myTurn && !c.token && c.family !== 'philo' && P.familiesThisTurn.some(g => { const f = figureFor(c.family, g); return f && !P.figuresThisTurn.includes(f.id); });
+    return cardHTML(inst.id, { cost: e.cost(P, inst), uid: inst.uid, extraClass: `${can ? 'playable' : 'unplayable'} ${B.selected === inst.uid ? 'selected' : ''} ${rip ? 'riposte' : ''} ${fig ? 'figure' : ''}` });
   }).join('') || (e.turn ? '<p class="empty-hand">Plus aucun argument en main. Improvisez (ou passez).</p>' : '');
   h.querySelectorAll('.card').forEach(el => el.onclick = () => onCardClick(+el.dataset.uid));
 }

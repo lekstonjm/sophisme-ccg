@@ -1,5 +1,5 @@
 // Moteur de débat, indépendant du DOM (testable en Node).
-import { CARD } from './data/cards.js';
+import { CARD, BEATS, RIPOSTE_BONUS, figureFor } from './data/cards.js';
 
 export const MAX_RENO = 20;
 export const HAND_MAX = 8;
@@ -25,11 +25,12 @@ export function makeSide({ id, name, deckIds, pour, ai = false }) {
     postures: [], prevCardId: null, lastDmg: 0, playedThisTurn: 0,
     retain: 0, reflect: 0, discount: 0, lastFamily: null,
     counter: 0, gagNext: false, muted: false, recycle: null,
+    lastCardFamily: null, familiesThisTurn: [], figuresThisTurn: [],
   };
 }
 
 const noop = async () => {};
-const HOOKS = ['play', 'hit', 'heal', 'shield', 'draw', 'discard', 'burn', 'log', 'update', 'end', 'posture', 'chooseTutor', 'turn', 'combo', 'counter', 'muted', 'event'];
+const HOOKS = ['play', 'hit', 'heal', 'shield', 'draw', 'discard', 'burn', 'log', 'update', 'end', 'posture', 'chooseTutor', 'turn', 'combo', 'counter', 'muted', 'event', 'riposte', 'figure', 'mill'];
 
 // Rebondissements de plateau : annoncés par le modérateur, ils touchent les deux débatteurs.
 export const EVENTS = [
@@ -92,6 +93,7 @@ export class Engine {
     s.tax = s.pendingTax; s.pendingTax = 0;
     s.playedThisTurn = 0;
     s.lastFamily = null;
+    s.familiesThisTurn = []; s.figuresThisTurn = [];
     await this.hooks.turn(s);
     if (this.turn > 1 && this.turn % EVENT_EVERY === 1) await this.event();
     if (this.over) return;
@@ -148,6 +150,7 @@ export class Engine {
       await this.hooks.counter(f, s, card);
       this.bonus = 0;
       s.lastFamily = card.family;
+      s.lastCardFamily = card.family;
       s.prevCardId = card.id;
       await this.runOps(f, card, null, 1);
       this.bonus = 0;
@@ -169,8 +172,30 @@ export class Engine {
       await this.hooks.combo(s, card);
     }
     s.lastFamily = card.family;
+    // Riposte : votre technique bat celle du dernier argument adverse
+    let riposte = false;
+    if (!card.token && f.lastCardFamily && BEATS[card.family] === f.lastCardFamily) {
+      riposte = true;
+      await this.hooks.riposte(s, card, f.lastCardFamily);
+      f.lastCardFamily = null;
+      if (offensive) this.bonus += RIPOSTE_BONUS;
+    }
+    if (!card.token) s.lastCardFamily = card.family;
     const dealt = await this.runOps(s, card, prev, 0);
     if (offensive) s.lastDmg = dealt;
+    this.bonus = 0;
+    if (riposte && !offensive && !this.over) { s.shield += RIPOSTE_BONUS; await this.hooks.shield(s, RIPOSTE_BONUS); }
+    // Figure : deux techniques complémentaires dans le même tour
+    if (!card.token && card.family !== 'philo' && !this.over) {
+      const fig = s.familiesThisTurn.map(g => figureFor(card.family, g)).find(x => x && !s.figuresThisTurn.includes(x.id));
+      if (fig) {
+        s.figuresThisTurn.push(fig.id);
+        await this.hooks.figure(s, fig);
+        await this.runOps(s, { name: fig.name, id: card.id, ops: fig.ops }, null, 1);
+        this.bonus = 0;
+      }
+      if (!s.familiesThisTurn.includes(card.family)) s.familiesThisTurn.push(card.family);
+    }
     s.prevCardId = card.id;
     this.bonus = 0;
     // Ça, c'est un argument ! : la carte d'Autorité retourne dans la pioche
@@ -273,7 +298,7 @@ export class Engine {
           break;
         case 'counter': s.counter += o.n; await this.hooks.log(`${s.name} prend un air profondément blessé : le prochain argument de ${f.name} se retournera contre lui.`); break;
         case 'gag': f.gagNext = true; await this.hooks.log(`${s.name} monopolise la parole : ${f.name} ne pourra rien jouer au prochain tour.`); break;
-        case 'recycle': s.recycle = { family: o.family, n: (s.recycle?.family === o.family ? s.recycle.n : 0) + o.n }; await this.hooks.log(`La prochaine carte d'Autorité de ${s.name} retournera dans sa bibliothèque.`); break;
+        case 'recycle': s.recycle = { family: o.family, n: (s.recycle?.family === o.family ? s.recycle.n : 0) + o.n }; await this.hooks.log(`La prochaine carte S'abriter de ${s.name} retournera dans sa bibliothèque.`); break;
         case 'bobard': {
           let k = 0;
           for (let i = 0; i < o.n; i++) if (f.hand.length < HAND_MAX) { f.hand.push({ uid: ++uidc, id: 'bobard' }); k++; }
@@ -294,6 +319,15 @@ export class Engine {
           }
           break;
         }
+        case 'mill': {
+          const milled = f.deck.splice(Math.max(0, f.deck.length - o.n));
+          f.grave.push(...milled);
+          await this.hooks.mill(f, milled);
+          break;
+        }
+        case 'breach':
+          if (f.shield) { f.shield = 0; await this.hooks.log(`L'Aplomb de ${f.name} s'effondre.`); }
+          break;
         case 'silence': f.silenced = true; await this.hooks.log(`${f.name} ne piochera pas au prochain tour.`); break;
         case 'cleanse':
           f.shield = 0; f.postures = []; f.buff = 0; f.reflect = 0; f.retain = 0;

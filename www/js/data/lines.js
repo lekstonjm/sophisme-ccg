@@ -8,6 +8,7 @@ export const SHOUTS = {
   legend: ['PRENDS ÇA !', "C'EST TERMINÉ !", 'ÉCHEC ET MAT !', 'PLACE AU MAÎTRE !', 'CONTEMPLE !'],
   both: ['ON VA TOUS Y PASSER !', 'TANT PIS POUR MOI !', 'KAMIKAZE !'],
   specific: { godwin: ['POINT GODWIN !'], gish: ['ET ENCORE !', 'JE NE FAIS QUE COMMENCER !'], meta: ['SOPHISME !'], question_piege: ['RÉPONDS !'], bouche_cousue: ['SILENCE !', 'JE NE TE COUPE PAS !', 'LAISSE-MOI FINIR !'], brandolini: ['IL PARAÎT QUE…', 'ON DIT QUE…'], streisand: ['CENSURE !', 'ON VEUT ME FAIRE TAIRE !'], culpabilite: ['QUELLE HONTE !', 'TU M\'AS BLESSÉ !'], bout_langue: ['ATTENDS…', 'EUH…'] },
+  riposte: ['RIPOSTE !', "RETOUR À L'ENVOYEUR !", 'CONTRE !', 'PRIS À TON PROPRE PIÈGE !', "TU L'AS CHERCHÉ !", 'TOUCHÉ !'],
   // Quand l'Appel à la culpabilité retourne un argument
   counter: ['COMMENT OSES-TU ?!', 'TU N\'AS PAS HONTE ?!', 'RETOURNÉ !', 'ET VOILÀ, TU M\'AS FAIT DE LA PEINE !', 'C\'EST TOI LE PROBLÈME !'],
 };

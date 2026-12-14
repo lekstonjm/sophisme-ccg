@@ -14,6 +14,11 @@ Personne n'est jamais convaincu : on gagne quand l'adversaire **renonce**.
   tireur d'élite texan…) répartis en 6 familles et 4 raretés, dont 10 philosophes légendaires qui déclenchent
   un cut-in d'attaque spéciale. Chaque carte a au moins 4 répliques qui mettent le sophisme en scène
   (`www/js/data/quotes.js`), sans répétition immédiate.
+- **La roue de la mauvaise foi** : 5 techniques, chacune avec son effet dominant —
+  🎯 *Discréditer* (frapper), 🐟 *Détourner* (désorganiser, meule), 🎓 *S'abriter* (se protéger),
+  🌀 *Embrouiller* (piocher), 💥 *Émouvoir* (faire monter la pression). Chacune en bat une autre
+  (**Riposte** : +2) et les paires non voisines forment des **Figures** (Alarmisme, Bûcher médiatique,
+  Procès d'intention, Enfumage, Langue de bois). Chaque adversaire a son style.
 - **Ressources** : la *Mauvaise foi* (mana, +1 par tour, max 10), la jauge de *Renoncement*
   (à 20, on concède) et l'*Aplomb* (bouclier).
 - **Effets** : chercher une carte dans la bibliothèque, faire défausser, postures sur plusieurs tours,
