@@ -255,9 +255,40 @@ export const CARDS = [
     ops: [{ op: 'both', n: 7, self: 2 }, { op: 'retain', n: 1 }],
     def: "Peu importe la méthode pourvu qu'on gagne. (Machiavel n'a jamais écrit cette phrase. Ce qui est, en soi, assez machiavélique.)",
     quote: "La fin justifie les moyens. Et la fin de ce débat, c'est ta défaite. Les moyens, tu vas les sentir passer." },
+  // ---------- Rebondissements ----------
+  { id: 'culpabilite', name: 'Appel à la culpabilité', cost: 3, rarity: 'R', family: 'emotion', art: '😔',
+    ops: [{ op: 'counter', n: 1 }, { op: 'draw', n: 1 }],
+    def: "Faire de chaque critique une agression, et de chaque contradicteur un bourreau. Attaquer devient gênant.",
+    quote: "Tu n'as pas honte de penser que {antithese} ? Avec tout ce qui se passe dans le monde ?" },
+  { id: 'bouche_cousue', name: 'Bouche cousue', cost: 6, rarity: 'R', family: 'diversion', art: '🪡',
+    ops: [{ op: 'gag' }],
+    def: "Couper la parole, parler plus fort, reprendre le micro. Le débat est plus simple quand l'autre ne parle pas.",
+    quote: "Laisse-moi finir. Non, laisse-moi finir. Je n'ai pas fini. Je ne finirai jamais." },
+  { id: 'bout_langue', name: 'Sur le bout de la langue', cost: 1, rarity: 'C', family: 'diversion', art: '👅',
+    ops: [{ op: 'scry', n: 2, discard: true }],
+    def: "Promettre un argument imparable qu'on n'arrive pas à formuler. On en trouvera bien un autre en attendant.",
+    quote: "J'ai un argument imparable sur {sujet}… il est là… sur le bout de la langue… attends…" },
+  { id: 'ca_argument', name: "Ça, c'est un argument !", cost: 2, rarity: 'PC', family: 'autorite', art: '🗃️',
+    ops: [{ op: 'tutor', family: 'autorite' }, { op: 'recycle', family: 'autorite', n: 1 }],
+    def: "Ressortir la même citation prestigieuse à chaque débat. Elle a fait ses preuves : elle n'a jamais rien prouvé.",
+    quote: "{autorite} l'a dit, et ça, c'est un argument. Je le ressortirai, d'ailleurs." },
+  { id: 'streisand', name: 'Effet Streisand', cost: 2, rarity: 'PC', family: 'emotion', art: '📸',
+    ops: [{ op: 'dmg', n: 2 }, { op: 'streisand', n: 4 }],
+    def: "Plus on tente de censurer une information, plus elle se répand. Censurez à vos risques et périls.",
+    quote: "Vas-y, essaie de faire taire mon argument. Tu verras ce qui arrive." },
+  { id: 'brandolini', name: 'Loi de Brandolini', cost: 3, rarity: 'R', family: 'logique', art: '🐂',
+    ops: [{ op: 'bobard', n: 2 }, { op: 'dmg', n: 1 }],
+    def: "Il faut beaucoup plus d'énergie pour réfuter une ânerie que pour la produire. Produisez donc.",
+    quote: "Je vais te dire deux ou trois choses fausses sur {sujet}. Bon courage pour les démentir." },
+  { id: 'bobard', name: 'Bobard', cost: 1, rarity: 'C', family: 'diversion', art: '🗞️', token: true,
+    ops: [{ op: 'rumeur', n: 1 }, { op: 'draw', n: 1 }],
+    def: "Une rumeur vous concernant. Fausse, évidemment. Mais tant que vous ne la démentez pas, elle circule.",
+    quote: "Non, ce n'est pas vrai ! Je n'ai jamais dit ça ! Enfin, pas comme ça." },
 ];
 
 export const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
+/** Cartes qu'on peut posséder (les jetons comme les Bobards n'existent qu'en débat). */
+export const COLLECTIBLE = CARDS.filter(c => !c.token);
 
 const plural = (n, s, p = s + 's') => (n > 1 ? p : s);
 
@@ -276,7 +307,7 @@ export function describeOp(o) {
     case 'reflect': return `La prochaine attaque reçue est <b>renvoyée</b> à l'adversaire.`;
     case 'discount': return `Votre prochaine carte coûte <b>${o.n}</b> de moins.`;
     case 'steal': return `Volez ${o.n} carte au hasard dans la main adverse.`;
-    case 'scry': return `Regardez les ${o.n} cartes du dessus de votre bibliothèque, gardez-en une.`;
+    case 'scry': return o.discard ? `Piochez ${o.n} cartes, gardez-en <b>une</b> : l'autre est défaussée.` : `Regardez les ${o.n} cartes du dessus de votre bibliothèque, gardez-en une.`;
     case 'recall': return `Récupérez une carte de votre défausse.`;
     case 'heal': return `Retire <b>${o.n}</b> de votre Renoncement.`;
     case 'shield': return `+<b>${o.n}</b> Aplomb.`;
@@ -290,6 +321,12 @@ export function describeOp(o) {
     case 'echo': return `Rejoue les effets de votre carte précédente.`;
     case 'silence': return `L'adversaire ne pioche pas au prochain tour.`;
     case 'cleanse': return `Annule Aplomb, bonus et postures adverses.`;
+    case 'counter': return `<b>Culpabilité</b> : la prochaine carte adverse voit ses effets <b>retournés</b> contre son auteur.`;
+    case 'gag': return `<b>Bâillon</b> : l'adversaire ne peut <b>rien jouer</b> à son prochain tour.`;
+    case 'recycle': return `Votre prochaine carte ${FAMILIES[o.family].label} retourne dans votre bibliothèque après usage.`;
+    case 'streisand': return `Si l'adversaire vous la fait défausser, <b>il</b> subit <b>${o.n}</b>.`;
+    case 'bobard': return `Glisse ${o.n} <b>Bobards</b> dans la main adverse.`;
+    case 'rumeur': return `Tant qu'elle est dans votre main : +${o.n} Renoncement à chaque début de tour. Jouez-la pour démentir.`;
     default: return '';
   }
 }

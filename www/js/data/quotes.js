@@ -282,4 +282,42 @@ export const QUOTES = {
     "Tous les coups sont permis. Celui-ci en particulier.",
     "Le Prince ne se demande pas s'il a raison. Il se demande si on le croira. Et toi, tu y crois déjà.",
   ],
+  culpabilite: [
+    "Si tu m'attaques là-dessus, c'est toi qui auras ma déprime sur la conscience.",
+    "Vas-y, attaque. Mais tu devras vivre avec ça.",
+    "Je ne dis rien. Je te regarde juste. Avec déception.",
+    "Des gens souffrent, et toi, tu ergotes sur {sujet}. Bravo. Vraiment.",
+  ],
+  bouche_cousue: [
+    "Chut. Chut chut chut. C'est moi qui parle. Pendant tout le prochain tour aussi.",
+    "Le micro est à moi. Le temps de parole aussi. Toi, tu as droit au hochement de tête.",
+    "*parle par-dessus* … donc {these}, et je ne vois pas pourquoi on donnerait la parole à quelqu'un qui {travers}.",
+    "Tu auras le droit de répondre. Après la page de pub. Après la fin de l'émission. Après la fin du monde.",
+  ],
+  bout_langue: [
+    "Comment il s'appelle déjà, ce grand penseur qui disait que {these} ? Ça va me revenir.",
+    "J'avais deux arguments. J'en garde un. L'autre était nul, de toute façon.",
+    "Il y a une étude… non, un livre… non, un podcast… Bref, j'ai raison.",
+    "Je l'ai sur le bout des lèvres… Non, de la langue… Enfin, tu vois l'idée.",
+  ],
+  ca_argument: [
+    "Tu veux une référence ? J'en ai une. Toujours la même, mais elle marche.",
+    "Quand on cite {autorite}, on ne discute pas. On recite.",
+    "Ça, c'est un argument ! Je le range soigneusement, il resservira au prochain dîner.",
+  ],
+  streisand: [
+    "Plus on veut m'empêcher de dire que {these}, plus je le dirai fort.",
+    "Tu sais ce qui se passe quand on censure une idée sur {sujet} ? Elle fait le tour d'Internet.",
+    "Ils ne veulent pas que vous sachiez que {these}. Partagez avant suppression !",
+  ],
+  brandolini: [
+    "Dix secondes pour lancer une rumeur, dix ans pour la démentir. J'ai dix secondes.",
+    "Il paraît que tu es quelqu'un qui {travers}. Je dis juste ce qu'on dit.",
+    "Je ne dis pas que c'est vrai. Je dis que c'est possible. Maintenant, démens.",
+  ],
+  bobard: [
+    "Je tiens à démentir formellement cette rumeur. Voilà. Ça m'a coûté un tour.",
+    "C'est un bobard ! …Pourquoi ai-je l'impression d'avoir perdu quand même ?",
+    "Je démens, je démens, mais plus je démens, plus on en parle.",
+  ],
 };

@@ -24,11 +24,24 @@ export function makeSide({ id, name, deckIds, pour, ai = false }) {
     buff: 0, tax: 0, pendingTax: 0, silenced: false, fatigue: 0,
     postures: [], prevCardId: null, lastDmg: 0, playedThisTurn: 0,
     retain: 0, reflect: 0, discount: 0, lastFamily: null,
+    counter: 0, gagNext: false, muted: false, recycle: null,
   };
 }
 
 const noop = async () => {};
-const HOOKS = ['play', 'hit', 'heal', 'shield', 'draw', 'discard', 'burn', 'log', 'update', 'end', 'posture', 'chooseTutor', 'turn', 'combo'];
+const HOOKS = ['play', 'hit', 'heal', 'shield', 'draw', 'discard', 'burn', 'log', 'update', 'end', 'posture', 'chooseTutor', 'turn', 'combo', 'counter', 'muted', 'event'];
+
+// Rebondissements de plateau : annoncés par le modérateur, ils touchent les deux débatteurs.
+export const EVENTS = [
+  { id: 'pub', title: 'Coupure pub', text: "On marque une courte pause publicitaire. Profitez-en pour trouver de nouveaux arguments : chacun pioche une carte." },
+  { id: 'factcheck', title: 'Fact-checking en direct', text: "Notre cellule de vérification a épluché vos propos. Chacun perd un argument au hasard. Ne me remerciez pas." },
+  { id: 'siffle', title: 'Le public siffle le favori', text: "Le public n'aime pas ceux qui mènent trop facilement. Celui qui renonce le moins prend 2 points de Renoncement." },
+  { id: 'question', title: 'Question du public', text: "Une question du public ! Elle n'a aucun rapport avec le sujet. Chacun gagne 2 Aplomb en faisant semblant d'y répondre." },
+  { id: 'sondage', title: 'Sondage express', text: "Notre sondage en direct donne… un réflexe de compassion pour le plus mal en point : −3 Renoncement pour lui." },
+  { id: 'prompteur', title: 'Panne de prompteur', text: "Le prompteur est tombé en panne. Improvisez ! La prochaine carte de chacun coûte 1 de moins." },
+  { id: 'clash', title: 'Le producteur veut du clash', text: "On me dit dans l'oreillette que l'audience baisse. Le prochain sophisme de chacun inflige +2. Allez-y franchement." },
+];
+export const EVENT_EVERY = 6; // tous les 3 tours complets
 const OFFENSIVE = ['dmg', 'hits', 'handDmg', 'mirror', 'both', 'sunk', 'combo'];
 
 export class Engine {
@@ -43,7 +56,7 @@ export class Engine {
   }
   foe(s) { return s === this.p ? this.o : this.p; }
   cost(s, inst) { return Math.max(0, CARD[inst.id].cost + s.tax - s.discount); }
-  canPlay(s, inst) { return !this.over && this.current === s && this.cost(s, inst) <= s.mana; }
+  canPlay(s, inst) { return !this.over && this.current === s && !s.muted && this.cost(s, inst) <= s.mana; }
 
   async setup(first) {
     for (let i = 0; i < START_HAND; i++) { await this.draw(this.p, true); await this.draw(this.o, true); }
@@ -80,6 +93,19 @@ export class Engine {
     s.playedThisTurn = 0;
     s.lastFamily = null;
     await this.hooks.turn(s);
+    if (this.turn > 1 && this.turn % EVENT_EVERY === 1) await this.event();
+    if (this.over) return;
+    // Rumeurs (Bobards) : elles coûtent tant qu'on ne les a pas démenties
+    const rumors = s.hand.filter(c => CARD[c.id].ops.some(o => o.op === 'rumeur')).length;
+    if (rumors) {
+      await this.hooks.log(`La rumeur enfle : ${s.name} traîne ${rumors} bobard${rumors > 1 ? 's' : ''} non démenti${rumors > 1 ? 's' : ''} (+${rumors}).`);
+      await this.addReno(s, rumors, null);
+      if (this.over) return;
+    }
+    if (s.gagNext) {
+      s.gagNext = false; s.muted = true;
+      await this.hooks.muted(s);
+    }
     // Postures
     for (const p of [...s.postures]) {
       if (this.over) return;
@@ -100,6 +126,7 @@ export class Engine {
 
   async endTurn(s) {
     s.tax = 0;
+    s.muted = false;
     this.current = null;
     this.hooks.update();
   }
@@ -110,8 +137,23 @@ export class Engine {
     s.mana -= this.cost(s, inst);
     if (!card.ops.some(o => o.op === 'discount')) s.discount = 0;
     s.hand = s.hand.filter(c => c !== inst);
-    s.grave.push(inst);
+    if (!card.token) s.grave.push(inst); // un bobard démenti disparaît
     s.playedThisTurn++;
+    const f = this.foe(s);
+    // Appel à la culpabilité : l'adversaire retourne les effets de cette carte
+    if (f.counter > 0 && !card.token && !card.ops.some(o => o.op === 'counter')) {
+      f.counter--;
+      this.hooks.update();
+      await this.hooks.play(s, inst);
+      await this.hooks.counter(f, s, card);
+      this.bonus = 0;
+      s.lastFamily = card.family;
+      s.prevCardId = card.id;
+      await this.runOps(f, card, null, 1);
+      this.bonus = 0;
+      this.hooks.update();
+      return true;
+    }
     // Élément de langage : la carte reviendra en main
     const keep = s.retain > 0 && !card.ops.some(o => o.op === 'retain');
     if (keep) s.retain--;
@@ -131,6 +173,14 @@ export class Engine {
     if (offensive) s.lastDmg = dealt;
     s.prevCardId = card.id;
     this.bonus = 0;
+    // Ça, c'est un argument ! : la carte d'Autorité retourne dans la pioche
+    if (!keep && s.recycle && s.recycle.n > 0 && card.family === s.recycle.family && !card.ops.some(o => o.op === 'recycle') && s.grave.includes(inst) && !this.over) {
+      s.recycle.n--;
+      if (!s.recycle.n) s.recycle = null;
+      s.grave = s.grave.filter(c => c !== inst);
+      s.deck.splice(Math.floor(Math.random() * (s.deck.length + 1)), 0, inst);
+      await this.hooks.log(`« ${card.name} » retourne dans la bibliothèque de ${s.name}. Ça, c'est un argument : il resservira.`);
+    }
     if (keep && !this.over && s.grave.includes(inst)) {
       s.grave = s.grave.filter(c => c !== inst);
       if (s.hand.length < HAND_MAX) {
@@ -166,17 +216,20 @@ export class Engine {
           for (let i = 0; i < o.n && f.hand.length; i++) {
             const [inst] = f.hand.splice(Math.floor(Math.random() * f.hand.length), 1);
             if (s.hand.length < HAND_MAX) { s.hand.push(inst); await this.hooks.log(`${s.name} s'approprie « ${CARD[inst.id].name} » de ${f.name}.`); }
-            else { f.grave.push(inst); await this.hooks.discard(f, inst); }
+            else { f.grave.push(inst); await this.hooks.discard(f, inst); await this.streisand(f, s, inst); }
           }
           break;
         }
         case 'scry': {
           const top = s.deck.slice(-o.n);
           if (!top.length) { await this.hooks.log(`${s.name} vise… mais n'a plus rien à viser.`); break; }
-          let pick = s.ai ? bestTutor(top) : await this.hooks.chooseTutor(s, top, 'Tireur d\'élite : gardez une carte, les autres vont sous la pile');
+          const title = o.discard ? 'Sur le bout de la langue : gardez une carte, l\'autre est oubliée' : 'Tireur d\'élite : gardez une carte, les autres vont sous la pile';
+          let pick = s.ai ? bestTutor(top) : await this.hooks.chooseTutor(s, top, title);
           if (!pick || !top.includes(pick)) pick = bestTutor(top);
           s.deck = s.deck.filter(c => !top.includes(c));
-          s.deck.unshift(...top.filter(c => c !== pick));
+          if (o.discard) {
+            for (const c of top) if (c !== pick) { s.grave.push(c); await this.hooks.log(`${s.name} oublie « ${CARD[c.id].name} ». Ça lui reviendra. Ou pas.`); }
+          } else s.deck.unshift(...top.filter(c => c !== pick));
           if (s.hand.length < HAND_MAX) { s.hand.push(pick); await this.hooks.draw(s, pick, true); }
           else { s.grave.push(pick); await this.hooks.burn(s, pick); }
           break;
@@ -210,13 +263,23 @@ export class Engine {
           break;
         }
         case 'discard':
-          for (let i = 0; i < o.n && f.hand.length; i++) {
+          for (let i = 0; i < o.n && f.hand.length && !this.over; i++) {
             const idx = Math.floor(Math.random() * f.hand.length);
             const [inst] = f.hand.splice(idx, 1);
-            f.grave.push(inst);
+            if (!CARD[inst.id].token) f.grave.push(inst);
             await this.hooks.discard(f, inst);
+            await this.streisand(f, s, inst);
           }
           break;
+        case 'counter': s.counter += o.n; await this.hooks.log(`${s.name} prend un air profondément blessé : le prochain argument de ${f.name} se retournera contre lui.`); break;
+        case 'gag': f.gagNext = true; await this.hooks.log(`${s.name} monopolise la parole : ${f.name} ne pourra rien jouer au prochain tour.`); break;
+        case 'recycle': s.recycle = { family: o.family, n: (s.recycle?.family === o.family ? s.recycle.n : 0) + o.n }; await this.hooks.log(`La prochaine carte d'Autorité de ${s.name} retournera dans sa bibliothèque.`); break;
+        case 'bobard': {
+          let k = 0;
+          for (let i = 0; i < o.n; i++) if (f.hand.length < HAND_MAX) { f.hand.push({ uid: ++uidc, id: 'bobard' }); k++; }
+          if (k) await this.hooks.log(`${s.name} lance ${k} bobard${k > 1 ? 's' : ''}. ${f.name} va devoir démentir… et ça coûte cher.`);
+          break;
+        }
         case 'buff': s.buff += o.n; await this.hooks.log(`${s.name} prépare son prochain sophisme (+${o.n}).`); break;
         case 'tax': f.pendingTax += o.n; await this.hooks.log(`Les cartes de ${f.name} coûteront +${o.n} au prochain tour.`); break;
         case 'mana': s.mana += o.n; await this.hooks.log(`${s.name} gagne ${o.n} Mauvaise foi.`); break;
@@ -240,6 +303,47 @@ export class Engine {
       this.hooks.update();
     }
     return dealt;
+  }
+
+  // Effet Streisand : défausser cette carte de force se retourne contre le censeur
+  async streisand(owner, censor, inst) {
+    const st = CARD[inst.id].ops.find(o => o.op === 'streisand');
+    if (!st || this.over || owner === censor) return;
+    await this.hooks.log(`Effet Streisand ! En voulant faire taire « ${CARD[inst.id].name} », ${censor.name} lui fait une publicité monstre.`);
+    await this.damage(owner, censor, st.n, { noBonus: true, noReflect: true });
+  }
+
+  async event() {
+    const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+    await this.hooks.event(ev);
+    const both = [this.p, this.o];
+    switch (ev.id) {
+      case 'pub': for (const s of both) await this.draw(s); break;
+      case 'factcheck':
+        for (const s of both) if (s.hand.length) {
+          const [inst] = s.hand.splice(Math.floor(Math.random() * s.hand.length), 1);
+          if (!CARD[inst.id].token) s.grave.push(inst);
+          await this.hooks.discard(s, inst);
+        }
+        break;
+      case 'siffle': {
+        const [a, b] = both;
+        if (a.reno === b.reno) { for (const s of both) await this.addReno(s, 1, null); }
+        else await this.addReno(a.reno < b.reno ? a : b, 2, null);
+        break;
+      }
+      case 'question': for (const s of both) { s.shield += 2; await this.hooks.shield(s, 2); } break;
+      case 'sondage': {
+        const [a, b] = both;
+        const t = a.reno === b.reno ? null : a.reno > b.reno ? a : b;
+        if (t) { const n = Math.min(3, t.reno); t.reno -= n; await this.hooks.heal(t, n); }
+        else for (const s of both) { const n = Math.min(1, s.reno); s.reno -= n; await this.hooks.heal(s, n); }
+        break;
+      }
+      case 'prompteur': for (const s of both) s.discount += 1; break;
+      case 'clash': for (const s of both) s.buff += 2; break;
+    }
+    this.hooks.update();
   }
 
   async damage(src, tgt, n, { noBonus = false, noReflect = false } = {}) {

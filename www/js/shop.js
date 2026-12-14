@@ -1,5 +1,5 @@
 // Le Sophistore : faux magasin en ligne de boosters.
-import { CARDS, CARD, RARITIES } from './data/cards.js';
+import { COLLECTIBLE as CARDS, CARD, RARITIES } from './data/cards.js';
 import { state, save, owned, addCard } from './state.js';
 import { app, topbar, addCoins, modal, toast, sleep } from './ui.js';
 import { cardHTML, cardBack } from './cardview.js';

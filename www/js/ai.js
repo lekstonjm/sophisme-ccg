@@ -36,6 +36,11 @@ function estimate(e, s, card, depth = 0) {
       case 'steal': v += f.hand.length ? 2.4 : 0; break;
       case 'scry': v += s.deck.length ? 1.8 : 0; break;
       case 'recall': v += s.grave.length > 1 ? 2 : 0; break;
+      case 'counter': v += 2.6; break;
+      case 'gag': v += f.gagNext ? 0 : 3 + Math.min(f.maxMana + 1, 10) * 0.5; break;
+      case 'recycle': v += 0.8; break;
+      case 'bobard': v += Math.min(o.n, HAND_MAX - f.hand.length) * 1.6; break;
+      case 'rumeur': v += 2; break; // démentir un bobard
       case 'cleanse': v += f.shield + f.buff + f.postures.reduce((a, p) => a + p.n * p.turns, 0) * 0.8; break;
     }
   }
@@ -52,8 +57,13 @@ export async function aiTurn(e, s, noise = 1, pause = async () => {}) {
     const playable = s.hand.filter(c => e.canPlay(s, c));
     if (!playable.length) break;
     let best = null, bestV = -Infinity;
+    const f = e.foe(s);
     for (const inst of playable) {
-      const v = estimate(e, s, CARD[inst.id]) + Math.random() * noise - e.cost(s, inst) * 0.05;
+      const card = CARD[inst.id];
+      let v = estimate(e, s, card);
+      // Culpabilité adverse : la carte sera retournée, on sacrifie la plus faible
+      if (f.counter > 0 && !card.token && !card.ops.some(o => o.op === 'counter')) v = 1.2 - estimate(e, f, card) * 0.6;
+      v += Math.random() * noise - e.cost(s, inst) * 0.05;
       if (v > bestV) { bestV = v; best = inst; }
     }
     if (bestV <= 0.2) break;

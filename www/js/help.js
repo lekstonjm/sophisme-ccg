@@ -13,6 +13,10 @@ export const ICONS = [
   ['♻️', 'Élément de langage', 'Vos prochains sophismes reviendront dans votre main après avoir été joués.'],
   ['🔄', 'Charge de la preuve', "La prochaine attaque reçue sera renvoyée à l'adversaire."],
   ['🤐', 'Silence', 'Ce débatteur ne piochera pas au début de son prochain tour.'],
+  ['😔', 'Culpabilité', "Le prochain argument adverse est retourné : ses effets s'appliquent contre celui qui l'a joué."],
+  ['🔇', 'Bâillon', 'Ce débatteur ne pourra rien jouer à son prochain tour (il pioche quand même).'],
+  ['🗃️', 'Recyclage', "La prochaine carte d'Autorité jouée retourne dans la bibliothèque au lieu de la défausse."],
+  ['🗞️', 'Bobard', "Une rumeur glissée dans votre main. Tant qu'elle y reste, +1 Renoncement à chaque début de tour. Jouez-la (1 Mauvaise foi) pour la démentir : elle disparaît et vous piochez."],
   ['⏱️', 'Posture', "Un effet durable (l'icône de la carte, puis « dégâts × tours restants ») qui inflige du Renoncement au début de chacun de vos tours."],
 ];
 
@@ -20,6 +24,9 @@ export const KEYWORDS = [
   ['Chercher dans la bibliothèque', 'Choisissez une carte de votre deck et ajoutez-la à votre main.'],
   ['Défausser', "L'adversaire oublie des cartes de sa main, au hasard."],
   ['Enchaînement', "Jouer deux sophismes offensifs de la même famille d'affilée, dans le même tour : le second inflige +1."],
+  ['Effet Streisand', "Si l'adversaire vous fait défausser cette carte, c'est lui qui encaisse."],
+  ['Rebondissement', "Tous les trois tours, Voltaire annonce un imprévu du direct qui touche les deux débatteurs : coupure pub, fact-checking, sondage express…"],
+  ['Coup de grâce', "Le Renoncement monte à 20 : K.O. rhétorique. Personne n'a changé d'avis, mais quelqu'un a perdu."],
   ['Inflige … et … à vous', 'Les deux débatteurs encaissent : à manier avec précaution quand votre jauge est haute.'],
 ];
 

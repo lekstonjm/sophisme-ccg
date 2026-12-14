@@ -7,7 +7,9 @@ export const SHOUTS = {
   defense: ['UN INSTANT !', 'PAS SI VITE !', 'MINUTE !', 'PERMETTEZ !', 'JE VOUS ARRÊTE !', 'TUT TUT TUT !', 'HOLÀ !'],
   legend: ['PRENDS ÇA !', "C'EST TERMINÉ !", 'ÉCHEC ET MAT !', 'PLACE AU MAÎTRE !', 'CONTEMPLE !'],
   both: ['ON VA TOUS Y PASSER !', 'TANT PIS POUR MOI !', 'KAMIKAZE !'],
-  specific: { godwin: ['POINT GODWIN !'], gish: ['ET ENCORE !', 'JE NE FAIS QUE COMMENCER !'], meta: ['SOPHISME !'], question_piege: ['RÉPONDS !'] },
+  specific: { godwin: ['POINT GODWIN !'], gish: ['ET ENCORE !', 'JE NE FAIS QUE COMMENCER !'], meta: ['SOPHISME !'], question_piege: ['RÉPONDS !'], bouche_cousue: ['SILENCE !', 'JE NE TE COUPE PAS !', 'LAISSE-MOI FINIR !'], brandolini: ['IL PARAÎT QUE…', 'ON DIT QUE…'], streisand: ['CENSURE !', 'ON VEUT ME FAIRE TAIRE !'], culpabilite: ['QUELLE HONTE !', 'TU M\'AS BLESSÉ !'], bout_langue: ['ATTENDS…', 'EUH…'] },
+  // Quand l'Appel à la culpabilité retourne un argument
+  counter: ['COMMENT OSES-TU ?!', 'TU N\'AS PAS HONTE ?!', 'RETOURNÉ !', 'ET VOILÀ, TU M\'AS FAIT DE LA PEINE !', 'C\'EST TOI LE PROBLÈME !'],
 };
 
 // Réactions propres à chaque philosophe quand il encaisse un gros coup.
@@ -78,4 +80,23 @@ export const STANCE_P = [
   'Et moi, je soutiens que {these}. Je n\'en démordrai pas.',
   'Permettez : {these}. Et j\'ai une main pleine de sophismes pour le prouver.',
   'Je défendrai jusqu\'au bout que {these}. Ce n\'est pas moi qui ai choisi, mais je m\'y tiendrai.',
+];
+
+// Annonces du modérateur avant un rebondissement de plateau.
+export const EVENT_INTRO = [
+  'Un instant, un instant ! Il se passe quelque chose sur le plateau…',
+  'On m\'annonce un rebondissement en régie !',
+  'Pardon de vous interrompre, mais la régie me signale…',
+  'Mesdames et messieurs, imprévu du direct !',
+];
+
+// Le coup de grâce.
+export const KO = ['RENONCEMENT !', 'K.O. RHÉTORIQUE !', 'FIN DU DÉBAT !', 'ARGUMENT MASSUE !', 'PLUS UN MOT !'];
+
+// Réactions quand on est bâillonné.
+export const MUTED = [
+  "…Je peux parler ? Non ? D'accord. Je hoche la tête, alors.",
+  "Mmmmh ! Mmmh mmh ! (Le bâillon n'aide pas à la clarté.)",
+  "J'avais un argument génial. Vous ne le saurez jamais.",
+  "Je lève la main depuis dix minutes. Personne ne me voit ?",
 ];

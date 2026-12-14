@@ -439,3 +439,20 @@ cite { display: block; font-size: .85em; color: #666; }
 .legend .fams span { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; border: 2px solid var(--ink); }
 .howto .legend dd { opacity: .9; }
 .chip small { font-size: .78em; opacity: 1; }
+
+/* ----- Rebondissements ----- */
+.card.token .card-inner { background: repeating-linear-gradient(-8deg, #f4f0e4 0 9px, #e9e2cf 9px 10px); }
+.card.token .gem { display: none; }
+.event-banner { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.event-banner > div { background: #111; color: #ffd84a; border: 4px solid #ffd84a; transform: rotate(-4deg) scale(.2); opacity: 0;
+  font: 900 clamp(1.1rem, 5vw, 2rem)/1.1 Impact, 'Arial Black', sans-serif; letter-spacing: .04em; padding: .5em 1.2em; text-align: center;
+  box-shadow: 0 0 0 6px #111, 8px 10px 0 6px rgba(0,0,0,.35); animation: evpop 1.6s ease forwards; }
+.event-banner small { display: block; font: 700 .55em/1.2 system-ui, sans-serif; color: #fff; letter-spacing: .2em; }
+@keyframes evpop { 0% { transform: rotate(-4deg) scale(.2); opacity: 0 } 15% { transform: rotate(-4deg) scale(1.1); opacity: 1 }
+  25%, 85% { transform: rotate(-4deg) scale(1); opacity: 1 } 100% { transform: rotate(-4deg) scale(1.05); opacity: 0 } }
+.ko { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.0) 30%, rgba(0,0,0,.55)); }
+.ko span { max-width: 92%; font: 900 clamp(1.8rem, 9vw, 4.2rem)/1.05 Impact, 'Arial Black', sans-serif; color: #fff; -webkit-text-stroke: 3px #c0141c;
+  text-shadow: 6px 6px 0 #c0141c, 12px 12px 0 #111; transform: rotate(-8deg); animation: kopop .5s cubic-bezier(.2, 1.8, .4, 1) both; text-align: center; }
+@keyframes kopop { from { transform: rotate(-8deg) scale(3); opacity: 0 } to { transform: rotate(-8deg) scale(1); opacity: 1 } }
+.float.counter { color: #b35cff; }

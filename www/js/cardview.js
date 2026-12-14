@@ -10,19 +10,19 @@ export function cardHTML(id, { cost, count, locked = false, extraClass = '', uid
   if (locked) {
     return `<div class="card locked rar-${c.rarity} ${extraClass}" data-id="${id}">
       <div class="card-inner"><div class="cost">${c.cost}</div><div class="art">❔</div>
-      <div class="name">???</div><div class="fam">${fam.icon} ${fam.label}</div>
+      <div class="name">???</div><div class="fam">${c.token ? '🗞️ Rumeur' : `${fam.icon} ${fam.label}`}</div>
       <div class="text"><i>Pas encore dans votre collection.</i></div><div class="gem"></div></div></div>`;
   }
   const shownCost = cost ?? c.cost;
   const costCls = shownCost > c.cost ? ' up' : shownCost < c.cost ? ' down' : '';
   const txt = describe(c);
   const art = c.portrait ? `<div class="art art-portrait">${portrait(c.portrait, 'smug')}</div>` : `<div class="art">${c.art}</div>`;
-  return `<div class="card fam-${c.family} rar-${c.rarity} ${extraClass}" data-id="${id}" ${uid ? `data-uid="${uid}"` : ''} style="--fam:${fam.color}">
+  return `<div class="card fam-${c.family} rar-${c.rarity}${c.token ? ' token' : ''} ${extraClass}" data-id="${id}" ${uid ? `data-uid="${uid}"` : ''} style="--fam:${fam.color}">
     <div class="card-inner">
       <div class="cost${costCls}">${shownCost}</div>
       ${art}
       <div class="name">${esc(c.name)}</div>
-      <div class="fam">${fam.icon} ${fam.label}</div>
+      <div class="fam">${c.token ? '🗞️ Rumeur' : `${fam.icon} ${fam.label}`}</div>
       <div class="text${txt.replace(/<[^>]+>/g, '').length > 85 ? ' long' : ''}">${txt}</div>
       <div class="gem" title="${RARITIES[c.rarity].label}"></div>
       ${count != null ? `<div class="count">×${count}</div>` : ''}

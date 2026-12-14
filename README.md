@@ -10,7 +10,7 @@ Personne n'est jamais convaincu : on gagne quand l'adversaire **renonce**.
   Diogène, Socrate, Descartes, Simone de Beauvoir, Kant, Nietzsche et Arthur Schopenhauer (boss), sur 9 sujets,
   sous la modération de Voltaire. Votre position est tirée au sort : vos convictions n'ont aucune importance.
 - **Avatars** : vous incarnez Protagoras, puis chaque philosophe vaincu devient jouable.
-- **Cartes** : 56 sophismes (ad hominem, homme de paille, pente glissante, Gish gallop, coût irrécupérable,
+- **Cartes** : 62 sophismes (ad hominem, homme de paille, pente glissante, Gish gallop, coût irrécupérable,
   tireur d'élite texan…) répartis en 6 familles et 4 raretés, dont 10 philosophes légendaires qui déclenchent
   un cut-in d'attaque spéciale. Chaque carte a au moins 4 répliques qui mettent le sophisme en scène
   (`www/js/data/quotes.js`), sans répétition immédiate.
@@ -19,7 +19,12 @@ Personne n'est jamais convaincu : on gagne quand l'adversaire **renonce**.
 - **Effets** : chercher une carte dans la bibliothèque, faire défausser, postures sur plusieurs tours,
   taxe sur les cartes adverses, silence, rejouer la carte précédente, dégâts partagés (vous aussi encaissez),
   cartes qui reviennent en main, renvoi d'attaque, vol de carte, réduction de coût, récupération dans la défausse…
+  culpabilité (le prochain argument adverse se retourne contre son auteur), bâillon (l'adversaire ne joue pas
+  son prochain tour), « sur le bout de la langue » (piocher 2, en garder 1), recyclage des arguments d'autorité,
+  effet Streisand (punit celui qui vous fait défausser), loi de Brandolini (des *Bobards* à démentir)…
   Deux sophismes offensifs de la même famille d'affilée déclenchent un **Enchaînement** (+1).
+- **Rebondissements** : tous les trois tours, Voltaire annonce un imprévu du direct (coupure pub, fact-checking,
+  sondage express, panne de prompteur…) ; le coup de grâce se termine en K.O. rhétorique.
 - **Lecture** : rythme réglable pendant le débat (posé, normal, rapide, manuel).
 - **Sophistore** : faux magasin en ligne de boosters payés en *Crédits de Crédibilité* (monnaie fictive
   gagnée en débattant), échantillon gratuit quotidien, revente des doublons.

@@ -7,7 +7,7 @@ import { renderDebateSelect, battleActive, confirmQuit, avatarId } from './battl
 import { portrait, PHILOSOPHERS } from './portraits.js';
 import { AVATARS, OPPONENTS } from './data/opponents.js';
 import { esc } from './cardview.js';
-import { CARDS } from './data/cards.js';
+import { COLLECTIBLE as CARDS } from './data/cards.js';
 import { legendHTML } from './help.js';
 
 function renderHome() {

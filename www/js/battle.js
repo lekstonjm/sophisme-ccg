@@ -2,7 +2,7 @@
 import { CARD, DECK_SIZE, FAMILIES, isOffensive } from './data/cards.js';
 import { OPPONENTS, OPP } from './data/opponents.js';
 import { TOPICS, fillQuote, cardLine, pickFresh, pick } from './data/topics.js';
-import { SHOUTS, OUCH, MOD_INTRO, MOD_START, MOD_REMARKS, CONCEDE, PASS, HIT_REACTIONS, STANCE_OPP, STANCE_P } from './data/lines.js';
+import { SHOUTS, OUCH, MOD_INTRO, MOD_START, MOD_REMARKS, CONCEDE, PASS, HIT_REACTIONS, STANCE_OPP, STANCE_P, EVENT_INTRO, KO, MUTED } from './data/lines.js';
 import { legendHTML, ICONS } from './help.js';
 import { Engine, makeSide, MAX_RENO } from './engine.js';
 import { aiTurn } from './ai.js';
@@ -336,6 +336,31 @@ function hooks() {
       float(s.foeId, `${FAMILIES[c.family].icon} ENCHAÎNEMENT`, 'combo');
       await sleep(300);
     },
+    counter: async (owner, author, c) => {
+      ticker(`<b>Culpabilité !</b> ${esc(owner.name)} retourne « ${esc(c.name)} » contre ${esc(author.name)}.`);
+      float(owner.id, '😔 RETOURNÉ', 'counter');
+      setActor(owner, 'angry');
+      await shout(pickFresh('shout:counter', SHOUTS.counter));
+      setActor(author, 'hurt');
+      await sleep(400);
+    },
+    muted: async s => {
+      ticker(`🔇 <b>${esc(s.name)}</b> est bâillonné${s.id === 'o' && B.opp.fem ? 'e' : ''} : rien ne peut être joué ce tour-ci.`);
+      float(s.id, '🔇 BÂILLON', 'discard');
+      await say(s, pickFresh('muted', MUTED), { expr: 'hurt' });
+    },
+    event: async ev => {
+      await say('mod', pickFresh('evintro', EVENT_INTRO));
+      const st = document.getElementById('stage');
+      const el = document.createElement('div');
+      el.className = 'event-banner';
+      el.innerHTML = `<div><small>REBONDISSEMENT</small>${esc(ev.title.toUpperCase())}</div>`;
+      st?.appendChild(el);
+      sfx.shout();
+      await sleep(1300);
+      el.remove();
+      await say('mod', ev.text);
+    },
     chooseTutor: async (s, opts, title = "Bibliothèque : choisissez l'argument à aller chercher") => {
       const uniq = [...new Map(opts.map(o => [o.id, o])).values()];
       const html = `<h2>${esc(title.split(' : ')[0])}</h2><p>${esc(title.split(' : ')[1] || '')}</p><div class="tutor-grid">${uniq.map(o => cardHTML(o.id, { uid: o.uid })).join('')}</div>`;
@@ -364,10 +389,17 @@ function explainSide(s) {
   if (s.buff) rows.push(`<dt>💪 +${s.buff}</dt><dd>Son prochain sophisme offensif inflige ${s.buff} de plus.</dd>`);
   if (s.retain) rows.push(`<dt>♻️ ${s.retain}</dt><dd>${s.retain > 1 ? `Ses ${s.retain} prochains sophismes reviendront` : 'Son prochain sophisme reviendra'} en main après usage.</dd>`);
   if (s.reflect) rows.push(`<dt>🔄 Charge de la preuve</dt><dd>La prochaine attaque reçue sera renvoyée.</dd>`);
+  if (s.counter) rows.push(`<dt>😔 Culpabilité</dt><dd>Le prochain argument de l'adversaire sera retourné contre lui.</dd>`);
+  if (s.gagNext) rows.push(`<dt>🔇 Bâillon</dt><dd>Ne pourra rien jouer à son prochain tour.</dd>`);
+  if (s.muted) rows.push(`<dt>🔇 Bâillon</dt><dd>Ne peut rien jouer ce tour-ci.</dd>`);
+  if (s.recycle) rows.push(`<dt>🗃️ Recyclage</dt><dd>Sa prochaine carte ${FAMILIES[s.recycle.family].label} retournera dans sa bibliothèque.</dd>`);
+  if (rumors(s)) rows.push(`<dt>🗞️ Bobards : ${rumors(s)}</dt><dd>+${rumors(s)} Renoncement au début de chacun de ses tours tant qu'ils ne sont pas démentis (joués).</dd>`);
   if (s.silenced) rows.push(`<dt>🤐 Silence</dt><dd>Ne piochera pas au début du prochain tour.</dd>`);
   for (const p of s.postures) rows.push(`<dt>${CARD[p.id].art} Posture « ${esc(p.name)} »</dt><dd>Inflige ${p.n} au début de chacun de ses tours, encore ${p.turns} fois.</dd>`);
   modal(`<h2>${esc(s.name)}</h2><dl class="legend">${rows.join('')}</dl><p class="small">Touchez ❔ sur la scène pour la légende complète.</p>`, [{ label: 'OK', value: null }]);
 }
+
+const rumors = s => s.hand.filter(c => CARD[c.id].token).length;
 
 // ----- Rendu HUD / main -----
 function hudHTML(s) {
@@ -382,6 +414,10 @@ function hudHTML(s) {
     s.discount ? `<span class="badge good" title="Prochaine carte moins chère">🏷️ −${s.discount}</span>` : '',
     s.retain ? `<span class="badge good" title="Prochains sophismes conservés">♻️ ${s.retain}</span>` : '',
     s.reflect ? `<span class="badge good" title="Prochaine attaque renvoyée">🔄</span>` : '',
+    s.counter ? `<span class="badge good" title="Culpabilité : le prochain argument adverse sera retourné">😔${s.counter > 1 ? ` ${s.counter}` : ''}</span>` : '',
+    s.gagNext || s.muted ? `<span class="badge bad" title="Bâillonné : ne peut rien jouer${s.muted ? ' ce tour-ci' : ' au prochain tour'}">🔇</span>` : '',
+    s.recycle ? `<span class="badge good" title="Prochaine carte d'Autorité recyclée dans la bibliothèque">🗃️</span>` : '',
+    rumors(s) ? `<span class="badge bad" title="Bobards en main : +1 Renoncement par tour chacun">🗞️ ${rumors(s)}</span>` : '',
     ...s.postures.map(p => `<span class="badge good" title="${esc(p.name)} : ${p.n} par tour, ${p.turns} tour(s)">${CARD[p.id].art} ${p.n}×${p.turns}</span>`),
   ].join('');
   const pips = Array.from({ length: Math.max(s.maxMana, s.mana) }, (_, i) => `<i class="${i < s.mana ? 'on' : ''}"></i>`).join('');
@@ -430,6 +466,7 @@ async function onCardClick(uid) {
   if (!inst) return;
   if (B.selected !== uid) { B.selected = uid; sfx.click(); renderHand(); return; }
   if (B.busy || e.current !== P) return toast("Ce n'est pas votre tour de parole. (Pour une fois, écoutez.)");
+  if (P.muted) return toast('Vous êtes bâillonné ce tour-ci. Hochez la tête et passez.');
   if (!e.canPlay(P, inst)) return toast(`Pas assez de Mauvaise foi (${e.cost(P, inst)} requise).`);
   B.selected = null;
   B.busy = true;
@@ -451,7 +488,7 @@ async function onEndTurn() {
   if (e.over) return finish();
   await aiTurn(e, O, opp.noise, () => new Promise(r => setTimeout(r, R().pause)));
   if (e.over) return finish();
-  if (O.playedThisTurn === 0) await say(O, pickFresh('pass', PASS));
+  if (O.playedThisTurn === 0 && !O.muted) await say(O, pickFresh('pass', PASS));
   await e.endTurn(O);
   await startPlayerTurn();
 }
@@ -485,6 +522,22 @@ async function intro() {
   }
 }
 
+async function knockout(loser) {
+  const st = document.getElementById('stage');
+  if (!st) return;
+  setActor(loser, 'hurt');
+  document.getElementById('textbox')?.classList.add('hidden');
+  const el = document.createElement('div');
+  el.className = 'ko';
+  el.innerHTML = `<span>${esc(pick(KO)).replace(' !', '\u00a0!').replace(' ', '<br>')}</span>`;
+  st.appendChild(el);
+  st.classList.add('shake', 'speed', 'flash');
+  sfx.shout();
+  await sleep(1700);
+  st.classList.remove('shake', 'speed');
+  el.remove();
+}
+
 async function finish() {
   if (!B || B.ended) return;
   B.ended = true;
@@ -492,6 +545,7 @@ async function finish() {
   renderHud(); renderHand();
   const { e, P, O, opp, topic } = B;
   const won = e.over.winner === P;
+  await knockout(e.over.loser);
   state.stats.debates++;
   let reward, bonusCard = null;
   if (won) {

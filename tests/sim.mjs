@@ -25,6 +25,58 @@ for (const o of OPPONENTS) {
 }
 assert.equal(STARTER_DECK.length, DECK_SIZE);
 
+// ----- Tests ciblés des effets -----
+async function duel(pHand, oHand) {
+  const p = makeSide({ id: 'p', name: 'A', deckIds: Array(10).fill('hareng'), pour: true, ai: true });
+  const o = makeSide({ id: 'o', name: 'B', deckIds: Array(10).fill('hareng'), pour: false, ai: true });
+  const e = new Engine(p, o);
+  let uid = 1e6;
+  p.hand = pHand.map(id => ({ uid: ++uid, id })); o.hand = oHand.map(id => ({ uid: ++uid, id }));
+  p.mana = o.mana = 10; e.current = p;
+  return { e, p, o };
+}
+{ // Culpabilité : l'Ad Hominem adverse se retourne
+  const { e, p, o } = await duel(['culpabilite'], ['ad_hominem']);
+  await e.play(p, p.hand[0]); e.current = o;
+  await e.play(o, o.hand[0]);
+  assert.equal(o.reno, 3); assert.equal(p.reno, 0); assert.equal(p.counter, 0);
+}
+{ // Bâillon : rien de jouable au tour suivant, puis retour à la normale
+  const { e, p, o } = await duel(['bouche_cousue'], ['hareng']);
+  await e.play(p, p.hand[0]); await e.endTurn(p);
+  await e.beginTurn(o);
+  assert(o.muted && !e.canPlay(o, o.hand[0]));
+  await e.endTurn(o); assert(!o.muted);
+}
+{ // Bout de la langue : 2 cartes, 1 gardée, 1 défaussée
+  const { e, p } = await duel(['bout_langue'], []);
+  await e.play(p, p.hand[0]);
+  assert.equal(p.hand.length, 1); assert.equal(p.deck.length, 8); assert.equal(p.grave.length, 2);
+}
+{ // Ça, c'est un argument : la carte d'Autorité suivante retourne dans la pioche
+  const { e, p } = await duel(['ca_argument', 'autorite'], []);
+  p.deck.push({ uid: 9e6, id: 'tradition' });
+  await e.play(p, p.hand[0]);
+  const n = p.deck.length;
+  await e.play(p, p.hand.find(c => c.id === 'autorite'));
+  assert.equal(p.deck.length, n + 1); assert(!p.recycle);
+}
+{ // Effet Streisand
+  const { e, p, o } = await duel(['circonstanciel'], ['streisand']);
+  await e.play(p, p.hand[0]);
+  assert.equal(p.reno, 4); assert.equal(o.reno, 3);
+}
+{ // Brandolini : bobards en main, +1 par tour, démentis en les jouant
+  const { e, p, o } = await duel(['brandolini'], []);
+  await e.play(p, p.hand[0]); await e.endTurn(p);
+  assert.equal(o.hand.filter(c => c.id === 'bobard').length, 2);
+  await e.beginTurn(o);
+  assert.equal(o.reno, 1 + 2);
+  await e.play(o, o.hand.find(c => c.id === 'bobard'));
+  assert(!o.grave.some(c => c.id === 'bobard'));
+}
+console.log('effets : OK');
+
 async function game(deckA, deckB, shield = 0) {
   const p = makeSide({ id: 'p', name: 'A', deckIds: deckA, pour: true, ai: true });
   const o = makeSide({ id: 'o', name: 'B', deckIds: deckB, pour: false, ai: true });

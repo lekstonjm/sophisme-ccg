@@ -1,5 +1,5 @@
 // Collection (« Sophismopédie ») et construction de deck.
-import { CARDS, CARD, FAMILIES, RARITIES, DECK_SIZE, describe } from './data/cards.js';
+import { COLLECTIBLE as CARDS, CARD, FAMILIES, RARITIES, DECK_SIZE, describe } from './data/cards.js';
 import { state, save, owned } from './state.js';
 import { app, topbar, modal, toast } from './ui.js';
 import { cardHTML, esc } from './cardview.js';
