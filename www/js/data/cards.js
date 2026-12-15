@@ -50,11 +50,11 @@ export const RARITIES = {
 
 export const CARDS = [
   // ---------- Discréditer (Frapper) ----------
-  { id: 'ad_hominem', name: 'Ad Hominem', cost: 2, rarity: 'C', family: 'perso', art: '👉',
+  { id: 'ad_hominem', name: 'Ad Hominem', cost: 2, rarity: 'C', family: 'perso', coupBas: true, art: '👉',
     ops: [{ op: 'dmg', n: 3 }],
     def: "Attaquer la personne plutôt que l'argument. Efficace, économique, indémodable.",
     quote: "Quelqu'un qui {travers} n'a aucune légitimité pour parler de {sujet}." },
-  { id: 'genetique', name: 'Sophisme génétique', cost: 1, rarity: 'C', family: 'perso', art: '🧬',
+  { id: 'genetique', name: 'Sophisme génétique', cost: 1, rarity: 'C', family: 'perso', coupBas: true, art: '🧬',
     ops: [{ op: 'dmg', n: 2 }],
     def: "Juger une idée sur son origine plutôt que sur son contenu.",
     quote: "Cette idée sur {sujet}, tu l'as lue sur un forum. Donc elle est fausse. CQFD." },
@@ -62,7 +62,7 @@ export const CARDS = [
     ops: [{ op: 'dmg', n: 3 }, { op: 'discard', n: 1 }],
     def: "Disqualifier quelqu'un en invoquant ses intérêts supposés.",
     quote: "Évidemment que tu dis que {antithese}. Tu as sûrement des actions là-dedans." },
-  { id: 'tu_quoque', name: 'Tu Quoque', cost: 2, rarity: 'PC', family: 'perso', art: '🪞',
+  { id: 'tu_quoque', name: 'Tu Quoque', cost: 2, rarity: 'PC', family: 'perso', coupBas: true, art: '🪞',
     ops: [{ op: 'mirror', min: 2 }],
     def: "« Toi aussi ! » Répondre à une critique en accusant l'autre d'hypocrisie.",
     quote: "Et toi alors ? Tu n'as jamais rien dit de bête sur {sujet}, peut-être ?" },
@@ -80,7 +80,7 @@ export const CARDS = [
     ops: [{ op: 'mill', n: 1 }, { op: 'shield', n: 2 }],
     def: "Détourner l'attention vers un sujet sans rapport. Ça sent le poisson.",
     quote: "Oui, oui, {sujet}… Mais parlons plutôt de {diversion}. Hein ? Voilà." },
-  { id: 'paille', name: 'Homme de paille', cost: 2, rarity: 'C', family: 'diversion', art: '🌾',
+  { id: 'paille', name: 'Homme de paille', cost: 2, rarity: 'C', family: 'diversion', coupBas: true, art: '🌾',
     ops: [{ op: 'dmg', n: 3 }],
     def: "Caricaturer la position adverse pour mieux la démolir. Pratique : l'épouvantail ne répond jamais.",
     quote: "Donc si je comprends bien, tu veux qu'on brûle tous ceux qui pensent que {these} ?!" },
@@ -93,7 +93,7 @@ export const CARDS = [
     def: "« Et ça, alors ? » La meilleure défense, c'est de changer de sujet.",
     quote: "Ah, {sujet} te pose problème ? Et {diversion}, on en parle ?" },
   { id: 'poteaux', name: 'Déplacer les poteaux', cost: 3, rarity: 'PC', family: 'diversion', art: '🥅',
-    ops: [{ op: 'mill', n: 1 }, { op: 'tax', n: 1 }, { op: 'heal', n: 1 }],
+    ops: [{ op: 'mill', n: 2 }, { op: 'tax', n: 1 }, { op: 'heal', n: 1 }],
     def: "Exiger toujours plus de preuves dès qu'on vous en fournit.",
     quote: "D'accord, mais tant que tu n'as pas une étude sur cinquante ans en double aveugle sur {sujet}, ça ne prouve rien." },
   { id: 'motte', name: 'Motte castrale', cost: 3, rarity: 'R', family: 'diversion', art: '🏰',
@@ -111,11 +111,11 @@ export const CARDS = [
     def: "C'est vrai parce que beaucoup de gens le pensent. Les lemmings approuvent.",
     quote: "Des millions de gens pensent que {these}. Ils ne peuvent pas TOUS avoir tort." },
   { id: 'tradition', name: 'Appel à la tradition', cost: 2, rarity: 'C', family: 'autorite', art: '🏺',
-    ops: [{ op: 'heal', n: 2 }, { op: 'shield', n: 2 }],
+    ops: [{ op: 'heal', n: 1 }, { op: 'shield', n: 2 }],
     def: "C'est bien parce que c'est ancien. Comme la peste.",
     quote: "On a toujours fait comme ça. {tradition}." },
   { id: 'nature', name: 'Appel à la nature', cost: 2, rarity: 'PC', family: 'autorite', art: '🌿',
-    ops: [{ op: 'heal', n: 4 }],
+    ops: [{ op: 'heal', n: 3 }],
     def: "C'est naturel, donc c'est bon. Comme la ciguë, l'arsenic et les moustiques.",
     quote: "Que {these}, c'est naturel. Et ce qui est naturel ne peut pas être mauvais." },
   { id: 'nouveaute', name: 'Appel à la nouveauté', cost: 1, rarity: 'PC', family: 'autorite', art: '✨',
@@ -140,8 +140,8 @@ export const CARDS = [
     ops: [{ op: 'dmg', n: 2 }, { op: 'draw', n: 1 }],
     def: "Réduire le monde à deux options, dont une est horrible.",
     quote: "Soit tu admets que {these}, soit tu veux que {peur}. Choisis." },
-  { id: 'generalisation', name: 'Généralisation hâtive', cost: 2, rarity: 'C', family: 'logique', art: '🔭',
-    ops: [{ op: 'handDmg', max: 5 }],
+  { id: 'generalisation', name: 'Généralisation hâtive', cost: 3, rarity: 'C', family: 'logique', art: '🔭',
+    ops: [{ op: 'handDmg', max: 4 }],
     def: "Un cas, donc tous les cas. Mon oncle fume et il a 90 ans.",
     quote: "Mon voisin pense que {antithese} et il a perdu ses clés hier. Tous les mêmes." },
   { id: 'juste_milieu', name: 'Sophisme du juste milieu', cost: 1, rarity: 'C', family: 'logique', art: '🤷',
@@ -156,8 +156,8 @@ export const CARDS = [
     ops: [{ op: 'echo' }],
     def: "La conclusion est dans la prémisse, qui est dans la conclusion, qui est dans…",
     quote: "J'ai raison parce que {these}. Et {these} parce que j'ai raison." },
-  { id: 'ecossais', name: 'Aucun vrai Écossais', cost: 2, rarity: 'PC', family: 'logique', art: '🏴',
-    ops: [{ op: 'dmg', n: 2 }, { op: 'discount', n: 1 }],
+  { id: 'ecossais', name: 'Aucun vrai Écossais', cost: 3, rarity: 'PC', family: 'logique', art: '🏴',
+    ops: [{ op: 'dmg', n: 3 }, { op: 'discount', n: 1 }],
     def: "Exclure de la catégorie tout contre-exemple gênant.",
     quote: "Aucun VRAI connaisseur de {sujet} ne penserait que {antithese}." },
   { id: 'ignorance', name: "Appel à l'ignorance", cost: 3, rarity: 'PC', family: 'logique', art: '❓',
@@ -174,7 +174,7 @@ export const CARDS = [
     ops: [{ op: 'heal', n: 2 }, { op: 'buff', n: 2 }],
     def: "Émouvoir pour éviter d'argumenter. Mouchoirs fournis.",
     quote: "J'ai eu une enfance difficile, tu sais. Et {sujet}, c'est tout ce qui me reste." },
-  { id: 'ridicule', name: 'Appel au ridicule', cost: 2, rarity: 'PC', family: 'emotion', art: '🤡',
+  { id: 'ridicule', name: 'Appel au ridicule', cost: 2, rarity: 'PC', family: 'emotion', coupBas: true, art: '🤡',
     ops: [{ op: 'dmg', n: 2 }, { op: 'buff', n: 2 }],
     def: "Tourner l'argument en dérision au lieu d'y répondre. Rires enregistrés.",
     quote: "Ha ! Ha ! « {antithese} » ?! Sérieusement ? Ha ! Ha ! Ha !" },
@@ -195,7 +195,7 @@ export const CARDS = [
     def: "Plurium interrogationum : une question qui présuppose la culpabilité.",
     quote: "As-tu enfin arrêté de raconter n'importe quoi sur {sujet} ? Oui ou non ?" },
   { id: 'meta', name: 'Sophisme du sophisme', cost: 3, rarity: 'R', family: 'logique', art: '🔍',
-    ops: [{ op: 'cleanse' }, { op: 'dmg', n: 3 }],
+    ops: [{ op: 'cleanse' }, { op: 'dmg', n: 2 }],
     def: "Argumentum ad logicam : ton argument contient un sophisme, donc ta conclusion est fausse. (Ce qui est… un sophisme.)",
     quote: "OBJECTION ! Ton raisonnement sur {sujet} est fallacieux. Donc {these}. Je ne vois pas où est le problème." },
 
@@ -229,7 +229,7 @@ export const CARDS = [
     def: "« On ne naît pas femme, on le devient. » Ici détourné : on ne naît pas d'accord avec vous, et on ne le devient pas.",
     quote: "On ne naît pas convaincu que {antithese}, on le devient. Par paresse, généralement." },
   { id: 'kant', name: 'Kant — Impératif catégorique', cost: 5, rarity: 'L', family: 'philo', art: '⏱️', portrait: 'kant',
-    ops: [{ op: 'heal', n: 3 }, { op: 'shield', n: 3 }, { op: 'tax', n: 1 }],
+    ops: [{ op: 'heal', n: 2 }, { op: 'shield', n: 3 }, { op: 'tax', n: 1 }, { op: 'dmg', n: 2 }],
     def: "Agis seulement d'après la maxime grâce à laquelle tu peux vouloir qu'elle devienne une loi universelle. Ou au moins une règle de débat.",
     quote: "Si tout le monde pensait que {antithese}, l'univers s'effondrerait. Je l'ai vérifié, à 15 h 30 précises." },
   { id: 'nietzsche', name: 'Nietzsche — Philosopher au marteau', cost: 6, rarity: 'L', family: 'philo', art: '🔨', portrait: 'nietzsche',
@@ -258,14 +258,14 @@ export const CARDS = [
     def: "Exiger de l'autre qu'il prouve que vous avez tort, plutôt que de prouver que vous avez raison.",
     quote: "Ce n'est pas à moi de prouver que {these}. C'est à toi de prouver le contraire. Vas-y, j'attends." },
   { id: 'recuperation', name: 'Récupération', cost: 3, rarity: 'R', family: 'diversion', art: '🧲',
-    ops: [{ op: 'steal', n: 1 }, { op: 'dmg', n: 1 }],
+    ops: [{ op: 'steal', n: 1 }, { op: 'dmg', n: 2 }],
     def: "S'approprier l'argument de l'adversaire et le retourner à son profit. Il ne l'a jamais vu venir.",
     quote: "Merci pour cet argument. Je le prends : il marche beaucoup mieux dans ma bouche." },
   { id: 'cout_irrecuperable', name: 'Coût irrécupérable', cost: 2, rarity: 'PC', family: 'logique', art: '🕳️',
     ops: [{ op: 'sunk', n: 1, per: 3 }],
     def: "Continuer à défendre une position parce qu'on y a déjà trop investi. Plus on s'enfonce, plus on s'acharne.",
     quote: "J'ai défendu que {these} pendant vingt ans. Ce n'est pas maintenant que je vais changer d'avis !" },
-  { id: 'surenchere', name: 'Surenchère', cost: 2, rarity: 'C', family: 'emotion', art: '📈',
+  { id: 'surenchere', name: 'Surenchère', cost: 2, rarity: 'C', family: 'emotion', coupBas: true, art: '📈',
     ops: [{ op: 'combo', n: 2, bonus: 3 }],
     def: "Chaque argument doit être plus outrancier que le précédent. L'escalade est le message.",
     quote: "Et ce n'est pas tout ! Sur {sujet}, c'est encore PIRE que ce que je viens de dire !" },
@@ -351,7 +351,7 @@ export function describeOp(o) {
     case 'echo': return `Rejoue les effets de votre carte précédente.`;
     case 'silence': return `L'adversaire ne pioche pas au prochain tour.`;
     case 'cleanse': return `Annule Aplomb, bonus et postures adverses.`;
-    case 'mill': return `<b>Meule ${o.n}</b> : l'adversaire perd le fil (${o.n} ${plural(o.n, 'carte')} de sa bibliothèque à la défausse).`;
+    case 'mill': return `<b>Meule ${o.n}</b> : l'adversaire oublie pour de bon ${o.n} ${plural(o.n, 'carte')} de sa bibliothèque.`;
     case 'breach': return `L'Aplomb adverse s'effondre.`;
     case 'counter': return `<b>Culpabilité</b> : la prochaine carte adverse voit ses effets <b>retournés</b> contre son auteur.`;
     case 'gag': return `<b>Bâillon</b> : l'adversaire ne peut <b>rien jouer</b> à son prochain tour.`;
@@ -362,14 +362,18 @@ export function describeOp(o) {
     default: return '';
   }
 }
-export const describe = card => card.ops.map(describeOp).join(' ');
+export const describe = card => card.ops.map(describeOp).join(' ') + (card.coupBas ? ` <b>Coup bas</b> : vous subissez ${COUP_BAS_SELF}.` : '');
+/** Coup bas : attaque bon marché et efficace, mais qui éclabousse. Limité par deck. */
+export const COUP_BAS_SELF = 1;
+export const COUP_BAS_MAX = 6;
+export const coupBasCount = ids => ids.filter(id => CARD[id]?.coupBas).length;
 
 /** Carte qui inflige des dégâts directs ? */
 export const isOffensive = card => card.ops.some(o => ['dmg', 'hits', 'handDmg', 'mirror', 'dot', 'both', 'sunk', 'combo'].includes(o.op));
 
 export const STARTER_DECK = [
   'ad_hominem', 'ad_hominem', 'genetique', 'genetique', 'hareng', 'hareng',
-  'paille', 'paille', 'surenchere', 'surenchere', 'autorite', 'autorite',
+  'paille', 'paille', 'pitie', 'pitie', 'autorite', 'autorite',
   'tradition', 'tradition', 'post_hoc', 'post_hoc', 'peur', 'peur',
   'juste_milieu', 'juste_milieu',
 ];

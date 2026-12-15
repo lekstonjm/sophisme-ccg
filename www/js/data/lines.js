@@ -101,3 +101,10 @@ export const MUTED = [
   "J'avais un argument génial. Vous ne le saurez jamais.",
   "Je lève la main depuis dix minutes. Personne ne me voit ?",
 ];
+
+// Fin d'émission : le modérateur presse tout le monde.
+export const OVERTIME_LINES = [
+  "Mesdames et messieurs, la régie me signale que nous débordons. À partir de maintenant, chaque tour vous coûtera de plus en plus cher. Et on arrête de se justifier : plus de soins, plus d'Aplomb !",
+  "On arrive à la fin de l'émission ! Le prochain programme attend, le public s'impatiente. Concluez, ou c'est le public qui conclura pour vous. Plus de soins, plus d'Aplomb.",
+  "Je vous coupe : il nous reste trente secondes d'antenne. Chaque tour va désormais faire monter le Renoncement. Pas de temps pour vous refaire une santé !",
+];

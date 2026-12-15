@@ -1,8 +1,8 @@
 // Simulation IA contre IA : vérifie que le moteur ne plante pas et que les parties se terminent.
-import { Engine, makeSide } from '../www/js/engine.js';
+import { Engine, makeSide, START_MANA, OVERTIME } from '../www/js/engine.js';
 import { aiTurn } from '../www/js/ai.js';
 import { OPPONENTS } from '../www/js/data/opponents.js';
-import { CARDS, CARD, STARTER_DECK, DECK_SIZE } from '../www/js/data/cards.js';
+import { CARDS, CARD, STARTER_DECK, DECK_SIZE, COUP_BAS_MAX, coupBasCount, RARITIES } from '../www/js/data/cards.js';
 import { TOPICS, fillQuote, cardQuotes } from '../www/js/data/topics.js';
 import * as LINES from '../www/js/data/lines.js';
 import { QUOTES } from '../www/js/data/quotes.js';
@@ -24,6 +24,12 @@ for (const o of OPPONENTS) {
   for (const id of o.deck) assert(CARD[id], `${o.id}: carte inconnue ${id}`);
 }
 assert.equal(STARTER_DECK.length, DECK_SIZE);
+assert(coupBasCount(STARTER_DECK) <= COUP_BAS_MAX, 'starter : trop de Coups bas');
+for (const o of OPPONENTS) {
+  assert(coupBasCount(o.deck) <= COUP_BAS_MAX, `${o.id} : trop de Coups bas`);
+  const cnt = {};
+  for (const id of o.deck) { cnt[id] = (cnt[id] || 0) + 1; assert(cnt[id] <= RARITIES[CARD[id].rarity].max, `${o.id} : trop de ${id}`); }
+}
 
 // ----- Tests ciblés des effets -----
 async function duel(pHand, oHand) {
@@ -92,14 +98,36 @@ async function duel(pHand, oHand) {
 { // Meule
   const { e, p, o } = await duel(['noyer'], []);
   await e.play(p, p.hand[0]);
-  assert.equal(o.deck.length, 8); assert.equal(o.grave.length, 2);
+  assert.equal(o.deck.length, 8); assert.equal(o.grave.length, 0);
+}
+{ // Coup bas : ça éclabousse
+  const { e, p, o } = await duel(['ad_hominem'], []);
+  await e.play(p, p.hand[0]);
+  assert.equal(o.reno, 3); assert.equal(p.reno, 1);
+}
+{ // Bibliothèque vide : on rabâche (défausse remélangée, +2 puis +4)
+  const { e, p } = await duel([], []);
+  p.grave = p.deck.splice(0); p.grave.length = 3;
+  await e.draw(p);
+  assert.equal(p.reno, 2); assert.equal(p.deck.length, 2); assert.equal(p.hand.length, 1);
+  p.grave = p.deck.splice(0);
+  await e.draw(p);
+  assert.equal(p.reno, 2 + 4);
+}
+{ // Fin d'émission : Renoncement croissant, plus de soins ni d'Aplomb
+  const { e, p } = await duel(['tradition'], []);
+  e.turn = OVERTIME + 2; p.reno = 5;
+  await e.beginTurn(p);
+  assert.equal(p.reno, 5 + 3);
+  await e.play(p, p.hand.find(c => c.id === 'tradition'));
+  assert.equal(p.reno, 8); assert.equal(p.shield, 0);
 }
 console.log('effets : OK');
 
 async function game(deckA, deckB, shield = 0, edge = 0, noise = 1) {
   const p = makeSide({ id: 'p', name: 'A', deckIds: deckA, pour: true, ai: true });
   const o = makeSide({ id: 'o', name: 'B', deckIds: deckB, pour: false, ai: true });
-  o.shield = shield; o.maxMana = edge;
+  o.shield = shield; o.maxMana = START_MANA + edge;
   const e = new Engine(p, o);
   const first = Math.random() < 0.5 ? p : o;
   await e.setup(first);

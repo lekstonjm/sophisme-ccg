@@ -1,7 +1,9 @@
 // Moteur de débat, indépendant du DOM (testable en Node).
-import { CARD, BEATS, RIPOSTE_BONUS, figureFor } from './data/cards.js';
+import { CARD, BEATS, RIPOSTE_BONUS, figureFor, COUP_BAS_SELF } from './data/cards.js';
 
-export const MAX_RENO = 20;
+export const MAX_RENO = 25;
+export const START_MANA = 1;   // Mauvaise foi max avant le premier tour (le 1er tour en donne donc 2)
+export const OVERTIME = 22;    // demi-tours avant la « fin d'émission » (pression croissante)
 export const HAND_MAX = 8;
 export const MANA_CAP = 10;
 export const START_HAND = 4;
@@ -20,7 +22,7 @@ export function makeSide({ id, name, deckIds, pour, ai = false }) {
     id, name, pour, ai,
     deck: shuffle(deckIds.map(cid => ({ uid: ++uidc, id: cid }))),
     hand: [], grave: [],
-    reno: 0, shield: 0, mana: 0, maxMana: 0,
+    reno: 0, shield: 0, mana: 0, maxMana: START_MANA,
     buff: 0, tax: 0, pendingTax: 0, silenced: false, fatigue: 0,
     postures: [], prevCardId: null, lastDmg: 0, playedThisTurn: 0,
     retain: 0, reflect: 0, discount: 0, lastFamily: null,
@@ -30,7 +32,7 @@ export function makeSide({ id, name, deckIds, pour, ai = false }) {
 }
 
 const noop = async () => {};
-const HOOKS = ['play', 'hit', 'heal', 'shield', 'draw', 'discard', 'burn', 'log', 'update', 'end', 'posture', 'chooseTutor', 'turn', 'combo', 'counter', 'muted', 'event', 'riposte', 'figure', 'mill'];
+const HOOKS = ['play', 'hit', 'heal', 'shield', 'draw', 'discard', 'burn', 'log', 'update', 'end', 'posture', 'chooseTutor', 'turn', 'combo', 'counter', 'muted', 'event', 'riposte', 'figure', 'mill', 'overtime'];
 
 // Rebondissements de plateau : annoncés par le modérateur, ils touchent les deux débatteurs.
 export const EVENTS = [
@@ -66,6 +68,15 @@ export class Engine {
   }
 
   async draw(s, silent = false) {
+    if (!s.deck.length && s.grave.length) {
+      // Rabâcher : on ressort ses vieux arguments, mais le public les a déjà entendus
+      s.reshuffles = (s.reshuffles || 0) + 1;
+      s.deck = shuffle(s.grave.splice(0));
+      const pen = 2 * s.reshuffles;
+      await this.hooks.log(`${s.name} n'a plus rien de neuf et ressort ses vieux arguments (+${pen} Renoncement). Le public soupire.`);
+      await this.addReno(s, pen, null);
+      if (this.over) return null;
+    }
     if (!s.deck.length) {
       s.fatigue++;
       await this.hooks.log(`${s.name} est à court d'arguments et s'enlise (+${s.fatigue} Renoncement).`);
@@ -95,8 +106,15 @@ export class Engine {
     s.lastFamily = null;
     s.familiesThisTurn = []; s.figuresThisTurn = [];
     await this.hooks.turn(s);
-    if (this.turn > 1 && this.turn % EVENT_EVERY === 1) await this.event();
+    if (this.turn > 1 && this.turn % EVENT_EVERY === 1 && this.turn < OVERTIME) await this.event();
     if (this.over) return;
+    // Fin d'émission : la régie s'impatiente, le Renoncement monte de plus en plus vite
+    if (this.turn > OVERTIME) {
+      const n = this.turn - OVERTIME;
+      await this.hooks.overtime(s, n, this.turn === OVERTIME + 1);
+      await this.addReno(s, n, null);
+      if (this.over) return;
+    }
     // Rumeurs (Bobards) : elles coûtent tant qu'on ne les a pas démenties
     const rumors = s.hand.filter(c => CARD[c.id].ops.some(o => o.op === 'rumeur')).length;
     if (rumors) {
@@ -198,6 +216,11 @@ export class Engine {
     }
     s.prevCardId = card.id;
     this.bonus = 0;
+    // Coup bas : ça éclabousse
+    if (card.coupBas && !this.over) {
+      await this.hooks.log(`Coup bas ! Le public a vu : ${s.name} y laisse un peu de crédibilité (+${COUP_BAS_SELF}).`);
+      await this.addReno(s, COUP_BAS_SELF, s);
+    }
     // Ça, c'est un argument ! : la carte d'Autorité retourne dans la pioche
     if (!keep && s.recycle && s.recycle.n > 0 && card.family === s.recycle.family && !card.ops.some(o => o.op === 'recycle') && s.grave.includes(inst) && !this.over) {
       s.recycle.n--;
@@ -269,12 +292,15 @@ export class Engine {
           break;
         }
         case 'heal': {
+          if (this.turn > OVERTIME) { await this.hooks.log("Fin d'émission : plus le temps de se justifier, aucun soin."); break; }
           const n = Math.min(o.n, s.reno);
           s.reno -= n;
           await this.hooks.heal(s, n);
           break;
         }
-        case 'shield': s.shield += o.n; await this.hooks.shield(s, o.n); break;
+        case 'shield':
+          if (this.turn > OVERTIME) { await this.hooks.log("Fin d'émission : l'Aplomb ne prend plus."); break; }
+          s.shield += o.n; await this.hooks.shield(s, o.n); break;
         case 'draw': for (let i = 0; i < o.n; i++) await this.draw(s); break;
         case 'tutor': {
           const opts = s.deck.filter(c => !o.family || CARD[c.id].family === o.family);
@@ -320,8 +346,8 @@ export class Engine {
           break;
         }
         case 'mill': {
+          // Les arguments meulés sont oubliés pour de bon (pas de défausse, pas de remélange)
           const milled = f.deck.splice(Math.max(0, f.deck.length - o.n));
-          f.grave.push(...milled);
           await this.hooks.mill(f, milled);
           break;
         }

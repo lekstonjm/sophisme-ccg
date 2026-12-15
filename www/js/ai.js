@@ -46,6 +46,7 @@ function estimate(e, s, card, depth = 0) {
       case 'cleanse': v += f.shield + f.buff + f.postures.reduce((a, p) => a + p.n * p.turns, 0) * 0.8; break;
     }
   }
+  if (card.coupBas && depth === 0) v -= s.reno + 1 >= MAX_RENO ? 999 : 0.9;
   const riposte = depth === 0 && !card.token && f.lastCardFamily && BEATS[card.family] === f.lastCardFamily;
   if (dmg > 0) dmg += s.buff + (s.lastFamily === card.family ? 1 : 0) + (riposte ? RIPOSTE_BONUS : 0);
   else if (riposte) v += RIPOSTE_BONUS * 0.8;

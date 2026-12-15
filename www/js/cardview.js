@@ -25,6 +25,7 @@ export function cardHTML(id, { cost, count, locked = false, extraClass = '', uid
       <div class="fam">${c.token ? '🗞️ Rumeur' : `${fam.icon} ${fam.label}`}</div>
       <div class="text${txt.replace(/<[^>]+>/g, '').length > 85 ? ' long' : ''}">${txt}</div>
       <div class="gem" title="${RARITIES[c.rarity].label}"></div>
+      ${c.coupBas ? '<div class="cb" title="Coup bas : efficace, mais ça éclabousse (6 max par deck)">🥊</div>' : ''}
       ${count != null ? `<div class="count">×${count}</div>` : ''}
       ${isNew ? '<div class="new-badge">NOUVEAU</div>' : ''}
     </div></div>`;

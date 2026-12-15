@@ -19,8 +19,12 @@ Personne n'est jamais convaincu : on gagne quand l'adversaire **renonce**.
   🌀 *Embrouiller* (piocher), 💥 *Émouvoir* (faire monter la pression). Chacune en bat une autre
   (**Riposte** : +2) et les paires non voisines forment des **Figures** (Alarmisme, Bûcher médiatique,
   Procès d'intention, Enfumage, Langue de bois). Chaque adversaire a son style.
-- **Ressources** : la *Mauvaise foi* (mana, +1 par tour, max 10), la jauge de *Renoncement*
-  (à 20, on concède) et l'*Aplomb* (bouclier).
+- **Ressources** : la *Mauvaise foi* (mana, 2 au premier tour puis +1 par tour, max 10), la jauge de
+  *Renoncement* (à 25, on concède) et l'*Aplomb* (bouclier).
+- **Garde-fous d'équilibrage** : les *Coups bas* 🥊 (attaques bon marché et efficaces) éclaboussent leur
+  auteur (+1) et sont limités à 6 par deck ; une bibliothèque vide se remélange au prix d'une pénalité
+  croissante ; après 11 tours chacun, la *fin d'émission* fait monter le Renoncement et coupe soins et
+  Aplomb, pour que les débats ne s'éternisent pas.
 - **Effets** : chercher une carte dans la bibliothèque, faire défausser, postures sur plusieurs tours,
   taxe sur les cartes adverses, silence, rejouer la carte précédente, dégâts partagés (vous aussi encaissez),
   cartes qui reviennent en main, renvoi d'attaque, vol de carte, réduction de coût, récupération dans la défausse…
@@ -48,7 +52,8 @@ www/                 site statique déployé tel quel (aucune étape de build)
   js/portraits.js    portraits manga SVG générés (expressions : normal, smug, angry, hurt)
   js/data/           cartes, répliques (quotes.js), dialogues (lines.js), sujets, adversaires
   js/help.js         légende des icônes et des mots-clés
-tests/sim.mjs        validation des données + simulation IA contre IA (équilibrage)
+tests/sim.mjs        validation des données, tests des effets, simulation IA contre IA (équilibrage)
+tests/meta.mjs       decks types (agressif, défensif, meule…) les uns contre les autres
 ```
 
 ## Développement
@@ -56,6 +61,7 @@ tests/sim.mjs        validation des données + simulation IA contre IA (équilib
 ```sh
 python3 -m http.server 8000 -d www   # puis http://localhost:8000
 npm test                             # simulation et vérifications
+N=200 npm run meta                   # tableau du méta par archétype
 ```
 
 Ajouter une carte : une entrée dans `www/js/data/cards.js` (le texte de règle est généré depuis `ops`).

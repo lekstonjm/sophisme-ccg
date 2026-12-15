@@ -1,10 +1,10 @@
 // Sélection du débat + écran de combat façon « prétoire ».
-import { CARD, DECK_SIZE, FAMILIES, isOffensive, BEATS, BEATEN_BY, FIGURES, figureFor } from './data/cards.js';
+import { CARD, DECK_SIZE, COUP_BAS_MAX, coupBasCount, FAMILIES, isOffensive, BEATS, BEATEN_BY, FIGURES, figureFor } from './data/cards.js';
 import { OPPONENTS, OPP } from './data/opponents.js';
 import { TOPICS, fillQuote, cardLine, pickFresh, pick } from './data/topics.js';
-import { SHOUTS, OUCH, MOD_INTRO, MOD_START, MOD_REMARKS, CONCEDE, PASS, HIT_REACTIONS, STANCE_OPP, STANCE_P, EVENT_INTRO, KO, MUTED } from './data/lines.js';
+import { SHOUTS, OUCH, MOD_INTRO, MOD_START, MOD_REMARKS, CONCEDE, PASS, HIT_REACTIONS, STANCE_OPP, STANCE_P, EVENT_INTRO, KO, MUTED, OVERTIME_LINES } from './data/lines.js';
 import { legendHTML, ICONS } from './help.js';
-import { Engine, makeSide, MAX_RENO } from './engine.js';
+import { Engine, makeSide, MAX_RENO, START_MANA } from './engine.js';
 import { aiTurn } from './ai.js';
 import { state, save, owned, addCard } from './state.js';
 import { app, topbar, modal, toast, sleep, addCoins } from './ui.js';
@@ -52,6 +52,12 @@ async function chooseTopic(oppId) {
     if (go) location.hash = '#collection';
     return;
   }
+  if (coupBasCount(state.deck) > COUP_BAS_MAX) {
+    const go = await modal(`<p>Votre deck contient <b>${coupBasCount(state.deck)} Coups bas</b> 🥊 (maximum ${COUP_BAS_MAX}). Même Voltaire refuse de vous inviter.</p>`,
+      [{ label: 'Annuler', value: false }, { label: 'Corriger mon deck', cls: 'primary', value: true }]);
+    if (go) location.hash = '#collection';
+    return;
+  }
   const p = modal(`<h2>Sujet du débat</h2><div class="topics">
       <button class="topic rnd" data-t="random">🎲 Au hasard <small>(comme les opinions de Diogène sur l'hygiène)</small></button>
       ${TOPICS.map(t => `<button class="topic" data-t="${t.id}">${esc(t.question)}</button>`).join('')}</div>`, [], { cls: 'wide' });
@@ -77,7 +83,7 @@ export function startBattle(oppId, topic, pour) {
   const P = makeSide({ id: 'p', name: PHILOSOPHERS[avatarId()], deckIds: state.deck, pour });
   const O = makeSide({ id: 'o', name: opp.name, deckIds: opp.deck, pour: !pour, ai: true });
   O.shield = opp.shield || 0;
-  O.maxMana = opp.edge || 0; // l'expérience : un peu plus de Mauvaise foi d'entrée
+  O.maxMana = START_MANA + (opp.edge || 0); // l'expérience : un peu plus de Mauvaise foi d'entrée
   B = { opp, topic, P, O, busy: true, selected: null, log: [], ended: false, caps: {} };
   P.foeId = 'o'; O.foeId = 'p';
   const e = new Engine(P, O, hooks());
@@ -388,9 +394,15 @@ function hooks() {
       await sleep(1200);
       el.remove();
     },
+    overtime: async (s, n, first) => {
+      if (first) await say('mod', pickFresh('overtime', OVERTIME_LINES));
+      ticker(`⏰ <b>Fin d'émission</b> : ${esc(s.name)} perd patience (+${n}). Plus de soins ni d'Aplomb.`);
+      float(s.id, `⏰ +${n}`, 'dmg');
+      await sleep(300);
+    },
     mill: async (s, cards) => {
       if (!cards.length) { ticker(`${esc(s.name)} n'a plus rien à oublier.`); return; }
-      ticker(`${esc(s.name)} perd le fil : ${cards.map(c => `« ${esc(CARD[c.id].name)} »`).join(', ')} ${cards.length > 1 ? 'partent' : 'part'} aux oubliettes.`);
+      ticker(`${esc(s.name)} perd le fil : ${cards.map(c => `« ${esc(CARD[c.id].name)} »`).join(', ')} ${cards.length > 1 ? 'sont oubliés' : 'est oublié'} pour de bon.`);
       float(s.id, `🌫️ −${cards.length} 📚`, 'discard');
       renderHud();
       await sleep(450);

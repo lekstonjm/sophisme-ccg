@@ -1,5 +1,5 @@
 // Collection (« Sophismopédie ») et construction de deck.
-import { COLLECTIBLE as CARDS, CARD, FAMILIES, RARITIES, DECK_SIZE, describe } from './data/cards.js';
+import { COLLECTIBLE as CARDS, CARD, FAMILIES, RARITIES, DECK_SIZE, describe, COUP_BAS_MAX, coupBasCount } from './data/cards.js';
 import { state, save, owned } from './state.js';
 import { app, topbar, modal, toast } from './ui.js';
 import { cardHTML, esc } from './cardview.js';
@@ -47,12 +47,13 @@ export function renderCollection() {
     <aside class="deck-panel">
       <h2>Votre deck <span class="${state.deck.length === DECK_SIZE ? 'ok' : 'ko'}">${state.deck.length}/${DECK_SIZE}</span></h2>
       <div class="curve">${curve.map((n, i) => `<div><i style="height:${(n / cmax) * 100}%"></i><small>${i === 7 ? '7+' : i}</small></div>`).join('')}</div>
+      <p class="cb-count ${coupBasCount(state.deck) > COUP_BAS_MAX ? 'ko' : ''}" title="Les Coups bas sont limités à ${COUP_BAS_MAX} par deck">🥊 Coups bas : ${coupBasCount(state.deck)}/${COUP_BAS_MAX}</p>
       <ul class="deck-list">${deckRows || '<li class="empty">Deck vide. Même Diogène a plus d\'arguments, et il vit dans un tonneau.</li>'}</ul>
       <div class="deck-actions">
         <button class="btn small" id="auto">Remplissage auto</button>
         <button class="btn small" id="clear">Vider</button>
       </div>
-      <p class="hint">Touchez une carte pour la lire et l'ajouter. Touchez une ligne du deck pour la retirer. 20 cartes, 2 exemplaires max (1 pour les légendaires).</p>
+      <p class="hint">Touchez une carte pour la lire et l'ajouter. Touchez une ligne du deck pour la retirer. 20 cartes, 2 exemplaires max (1 pour les légendaires), ${COUP_BAS_MAX} Coups bas 🥊 max.</p>
     </aside>
   </main>`;
 
@@ -70,6 +71,7 @@ export function renderCollection() {
 function add(id) {
   if (state.deck.length >= DECK_SIZE) return toast('Deck plein (20 cartes). Retirez-en une d\'abord.');
   if (inDeck(id) >= maxCopies(id)) return toast(owned(id) <= inDeck(id) ? 'Vous ne possédez pas d\'autre exemplaire.' : 'Limite d\'exemplaires atteinte.');
+  if (CARD[id].coupBas && coupBasCount(state.deck) >= COUP_BAS_MAX) return toast(`Déjà ${COUP_BAS_MAX} Coups bas dans le deck. Au-delà, plus aucun plateau ne vous invite.`);
   state.deck.push(id); save();
 }
 function remove(id) {
@@ -77,11 +79,22 @@ function remove(id) {
   if (i >= 0) { state.deck.splice(i, 1); save(); }
 }
 
+/** Met un deck existant en conformité (Coups bas en trop retirés, puis complété). */
+export function fixDeck() {
+  let changed = false;
+  while (coupBasCount(state.deck) > COUP_BAS_MAX) {
+    const i = state.deck.findLastIndex(id => CARD[id]?.coupBas);
+    state.deck.splice(i, 1); changed = true;
+  }
+  if (changed) autoFill();
+  return changed;
+}
+
 export function autoFill() {
   const pool = CARDS.filter(c => owned(c.id)).sort((a, b) => RORDER[b.rarity] - RORDER[a.rarity] || a.cost - b.cost);
   let guard = 0;
   while (state.deck.length < DECK_SIZE && guard++ < 200) {
-    const c = pool.find(c => inDeck(c.id) < maxCopies(c.id));
+    const c = pool.find(c => inDeck(c.id) < maxCopies(c.id) && !(c.coupBas && coupBasCount(state.deck) >= COUP_BAS_MAX));
     if (!c) break;
     state.deck.push(c.id);
   }

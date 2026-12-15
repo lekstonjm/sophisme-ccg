@@ -27,6 +27,9 @@ jobs:
       - name: Tests (simulation IA contre IA)
         run: N=50 node tests/sim.mjs
 
+      - name: Méta (aucun deck type ne doit dominer)
+        run: N=30 node tests/meta.mjs
+
       - name: Version du cache hors ligne
         run: sed -i "s/const VERSION = 'dev';/const VERSION = '${GITHUB_SHA::8}';/" www/sw.js
 

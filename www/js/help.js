@@ -2,11 +2,11 @@
 import { FAMILIES, RARITIES, CYCLE, BEATS, BEATS_WHY, FIGURES } from './data/cards.js';
 
 export const ICONS = [
-  ['😩', 'Renoncement', "La jauge du débatteur. À 20, il concède le débat (sans être convaincu pour autant)."],
-  ['🎭', 'Mauvaise foi', "Le « mana ». Chaque carte coûte de la Mauvaise foi (chiffre violet en haut à gauche de la carte). Le maximum augmente de 1 par tour (jusqu'à 10) et la réserve se recharge au début de chaque tour. Les petits points violets montrent ce qu'il reste."],
+  ['😩', 'Renoncement', "La jauge du débatteur. À 25, il concède le débat (sans être convaincu pour autant)."],
+  ['🎭', 'Mauvaise foi', "Le « mana ». Chaque carte coûte de la Mauvaise foi (chiffre violet en haut à gauche de la carte). Vous en avez 2 au premier tour, puis le maximum augmente de 1 par tour (jusqu'à 10) et la réserve se recharge au début de chaque tour. Les petits points violets montrent ce qu'il reste."],
   ['🛡️', 'Aplomb', "Un bouclier : il absorbe le Renoncement avant qu'il n'atteigne la jauge."],
   ['🃏', 'Main', 'Le nombre de cartes en main (8 maximum : au-delà, la carte piochée est oubliée).'],
-  ['📚', 'Bibliothèque', "Les cartes qui restent à piocher. Quand elle est vide, chaque pioche fait monter votre Renoncement (+1, puis +2, +3…) : vous vous enlisez."],
+  ['📚', 'Bibliothèque', "Les cartes qui restent à piocher. Quand elle est vide, vous ressortez vos vieux arguments : la défausse est remélangée, mais le public soupire (+2 Renoncement, puis +4, +6…). Les cartes meulées, elles, sont oubliées pour de bon."],
   ['💸', 'Coût augmenté', 'Vos cartes coûtent plus cher ce tour-ci (⏳ : au prochain tour).'],
   ['🏷️', 'Réduction', 'Votre prochaine carte coûte moins cher.'],
   ['💪', 'Bonus', 'Votre prochain sophisme offensif inflige des dégâts supplémentaires.'],
@@ -25,11 +25,13 @@ export const KEYWORDS = [
   ['Défausser', "L'adversaire oublie des cartes de sa main, au hasard."],
   ['Riposte ⚔️', "Répondez au dernier sophisme adverse avec la technique qui le bat (voir la roue) : +2 dégâts, ou +2 Aplomb si votre carte n'attaque pas. Les cartes concernées brillent en rouge dans votre main."],
   ['Figure ✨', 'Jouez dans le même tour deux techniques complémentaires (reliées en pointillés sur la roue) : la figure se déclenche avec un effet bonus. Les cartes qui la complètent brillent en rose.'],
-  ['Meule', "L'adversaire perd le fil : des cartes du dessus de sa bibliothèque partent à la défausse. Une bibliothèque vide, c'est l'enlisement."],
+  ['Meule', "L'adversaire perd le fil : des cartes du dessus de sa bibliothèque sont oubliées pour de bon. Elles ne reviendront même pas quand il rabâchera."],
+  ['Coup bas 🥊', "Une attaque bon marché et efficace… qui éclabousse : vous subissez 1 Renoncement en la jouant. 6 Coups bas maximum par deck."],
+  ["Fin d'émission ⏰", "Après 11 tours chacun, la régie s'impatiente : chaque tour coûte du Renoncement (+1, +2, +3…) et les soins comme l'Aplomb ne fonctionnent plus. Les débats ne s'éternisent pas."],
   ['Enchaînement', "Jouer deux sophismes offensifs de la même famille d'affilée, dans le même tour : le second inflige +1."],
   ['Effet Streisand', "Si l'adversaire vous fait défausser cette carte, c'est lui qui encaisse."],
   ['Rebondissement', "Tous les trois tours, Voltaire annonce un imprévu du direct qui touche les deux débatteurs : coupure pub, fact-checking, sondage express…"],
-  ['Coup de grâce', "Le Renoncement monte à 20 : K.O. rhétorique. Personne n'a changé d'avis, mais quelqu'un a perdu."],
+  ['Coup de grâce', "Le Renoncement monte à 25 : K.O. rhétorique. Personne n'a changé d'avis, mais quelqu'un a perdu."],
   ['Inflige … et … à vous', 'Les deux débatteurs encaissent : à manier avec précaution quand votre jauge est haute.'],
 ];
 
